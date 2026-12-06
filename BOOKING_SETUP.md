@@ -6,7 +6,7 @@ Implementation branch: custom lesson booking, Neon managed sign-in, verified-ema
 
 Use the Neon `booking-implementation` branch (`br-damp-paper-bke4sj8f`) in project `curly-field-55651680`, database `teacher_alex`. Migration `002_booking_app.sql` has been applied there. The main branch has not received that migration. Keep sandbox Stripe keys separate from live keys.
 
-Vercel framework: Other. Build: `npm run build`. Output: `dist`. Serverless handlers live in `api/`.
+Vercel framework: Other. Build: `npm run build`. Output: `public`. Serverless handlers live in `api/`.
 
 Configure the variables in `.env.example` through Vercel environment settings. DATABASE_URL must be the pooled URL for the intended test branch. Never commit credentials. Set NEON_AUTH_BASE_URL to the matching test branch's managed Auth URL and register the exact preview origin as a trusted domain in Neon Auth. The build uses the same Auth URL as the API. APP_URL must equal the deployed preview origin.
 
