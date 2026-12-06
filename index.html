@@ -28,23 +28,23 @@
     .booking{background:var(--card);border:1px solid var(--line);box-shadow:0 18px 50px rgba(26,48,58,.08);padding:12px}.booking iframe{display:block;width:100%;min-height:700px;border:0}.note{margin:16px 4px 0;color:var(--muted);font-size:12px;text-align:center}
     footer{border-top:1px solid var(--line);padding:20px 0;color:var(--muted);font-size:12px}@media(max-width:600px){.shell{width:min(100% - 26px,1100px)}.language-menu{right:0;left:auto;top:48px}main{padding:40px 0 58px}.intro{margin-bottom:28px}.intro h1{font-size:42px;line-height:1.02;letter-spacing:-.03em}.intro p{font-size:16px;line-height:1.5}.booking{padding:0;overflow:hidden;border-radius:4px}.booking iframe{min-height:760px}}
     .intro .teacher-title{font:italic clamp(24px,4vw,36px)/1.25 var(--serif);color:var(--accent-dark);max-width:100%;margin:0 auto 22px}.book-button{display:inline-block;margin-top:8px;padding:12px 22px;background:var(--accent);color:#fff;text-decoration:none;border-radius:6px;font-size:16px;font-weight:600}.book-button:hover{background:var(--accent-dark)}.book-button:focus-visible{outline:3px solid var(--accent-dark);outline-offset:4px}#booking{scroll-margin-top:24px}
-    .intro{display:grid;grid-template-columns:clamp(54px,17vw,176px) minmax(0,1fr) clamp(54px,17vw,176px);align-items:center;gap:clamp(5px,2vw,24px);max-width:960px;margin-inline:auto}
-    .intro-portrait{display:block;width:100%;height:auto;align-self:end;pointer-events:none}
+    .intro{display:grid;grid-template-columns:clamp(100px,19vw,198px) minmax(0,1fr) clamp(100px,19vw,198px);align-items:center;gap:clamp(5px,2vw,24px);max-width:960px;margin-inline:auto}
+    .intro-portrait{display:block;width:100%;height:clamp(240px,30vw,360px);object-fit:contain;align-self:center;pointer-events:none}
     .intro-copy{min-width:0;padding-block:12px}
-    @media(max-width:600px){.intro{grid-template-columns:clamp(49px,17vw,90px) minmax(0,1fr) clamp(49px,17vw,90px)}.intro h1{font-size:clamp(27px,7.2vw,42px);margin:0 0 9px}.intro .teacher-title{font-size:clamp(16px,4.2vw,23px);margin-bottom:8px}.intro .book-button{font-size:14px;margin-top:4px;padding:9px 12px}}
+    @media(max-width:600px){.intro{grid-template-columns:clamp(66px,24vw,124px) minmax(0,1fr) clamp(66px,24vw,124px)}.intro-portrait{height:clamp(160px,54vw,230px)}.intro h1{font-size:clamp(24px,7.2vw,42px);margin:0 0 9px}.intro .teacher-title{font-size:clamp(16px,4.2vw,23px);margin-bottom:8px}.intro .book-button{font-size:14px;margin-top:4px;padding:9px 12px}}
   </style>
 </head>
 <body>
   <main class="shell">
     <div class="intro-top"><div class="language"><button class="language-button" id="languageButton" type="button" aria-label="Language" aria-expanded="false" aria-controls="languageMenu">🇬🇧</button><div class="language-menu" id="languageMenu" hidden></div></div></div>
     <section class="intro">
-      <img class="intro-portrait" src="assets/alex-redcoat.webp" alt="" width="280" height="420" decoding="async">
+      <img class="intro-portrait" src="assets/alex-redcoat-framed.webp" alt="" width="220" height="545" decoding="async">
       <div class="intro-copy">
         <h1 data-i18n="heading">Alex Penman</h1>
         <p class="teacher-title" data-i18n="teacherTitle">Polyglot teacher of English and Latin</p>
         <a class="book-button" href="#booking" data-i18n="bookLabel">Book a lesson</a>
       </div>
-      <img class="intro-portrait" src="assets/alex-legionary.webp" alt="" width="280" height="420" decoding="async">
+      <img class="intro-portrait" src="assets/alex-legionary-framed.webp" alt="" width="220" height="545" decoding="async">
     </section>
     <section id="booking" class="booking" aria-label="Appointment booking" data-i18n-attr="aria-label:bookingAria"><iframe id="calendar" src="https://calendar.google.com/calendar/appointments/schedules/AcZssZ15eKC-3D3GJrD7-MMyr8IRhB8AIZa_x8WUrK0yESQkM-vrpuJe4Q9XlOQ8JeA62d5vPgyCNi7N?gv=true" title="Book an appointment with Alex" data-i18n-attr="title:iframeTitle" loading="lazy"></iframe><p class="note" data-i18n="note">The booking calendar is provided by Google Calendar.</p></section>
   </main>
