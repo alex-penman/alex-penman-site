@@ -1,0 +1,10 @@
+BEGIN;
+ALTER TABLE teacher_booking.bookings ADD COLUMN IF NOT EXISTS meeting_url text;
+ALTER TABLE teacher_booking.orders ADD COLUMN IF NOT EXISTS stripe_payment_intent text;
+ALTER TABLE teacher_booking.orders ADD COLUMN IF NOT EXISTS refunded_cents integer NOT NULL DEFAULT 0;
+CREATE UNIQUE INDEX IF NOT EXISTS orders_payment_intent_unique ON teacher_booking.orders(stripe_payment_intent) WHERE stripe_payment_intent IS NOT NULL;
+CREATE TABLE IF NOT EXISTS teacher_booking.settings(key text PRIMARY KEY,value jsonb NOT NULL);
+CREATE TABLE IF NOT EXISTS teacher_booking.oauth_states(nonce_hash text PRIMARY KEY,auth_subject text NOT NULL,expires_at timestamptz NOT NULL);
+CREATE INDEX IF NOT EXISTS oauth_states_expiry ON teacher_booking.oauth_states(expires_at);
+INSERT INTO teacher_booking.settings(key,value) VALUES('schedule','{"timeZone":"Asia/Bangkok","windows":[],"noticeHours":6}') ON CONFLICT DO NOTHING;
+COMMIT;
