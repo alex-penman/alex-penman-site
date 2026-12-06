@@ -15,7 +15,7 @@ async function api(action, body) {
 }
 const paymentReceived = new URLSearchParams(location.search).get('payment') === 'received';
 root.innerHTML = `
-<div class="booking-head"><h2>Book a class</h2><button id="account-button" type="button">Sign in</button></div>
+<div class="booking-head"><h2>Book a class</h2><button id="account-button" type="button" hidden>Sign in</button></div>
 <div id="account-summary" class="account-summary" hidden></div>
 <div class="subject-buttons" role="group" aria-label="Lesson language">
   <button data-subject="english" aria-pressed="true">English</button>
@@ -108,6 +108,7 @@ function render(){
   document.querySelectorAll('[data-subject]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.subject===subject)));
   document.querySelectorAll('[data-offer]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.offer===offer));b.disabled=b.dataset.offer==='intro'&&details?.introUsed;});
   const ready = config?.ready === true;
+  $('account-button').hidden = !ready;
   individualOptions.textContent = !ready ? 'Open booking options' : pack ? 'Continue with pack' : 'See available times';
   $('group-availability').textContent = `${subject === 'latin' ? 'Latin' : 'English'} group classes are coming soon.`;
   $('schedule-panel').hidden = ready && pack;
@@ -133,7 +134,9 @@ $('pay-button').onclick=()=>purchase(false);$('redeem-credit').onclick=()=>purch
 $('timezone').textContent='Times shown in '+Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ');
 try{config=await api('config');}catch{config={ready:false,tax:false};}
 render();
-try{const session=await auth.getSession();user=session.data?.user||null;}catch{}
+if (config.ready) {
+  try { const session = await auth.getSession(); user = session.data?.user || null; } catch {}
+}
 await loadAccount();await loadTimes();
-if(paymentReceived){say('Checking your payment. Your credits or lesson will appear after confirmation.');let checks=0;const timer=setInterval(async()=>{await loadAccount();if(++checks>=12){clearInterval(timer);say('Check your lessons and credits above. If confirmation is still pending, contact Alex.');}},5000);}
+if(paymentReceived && config.ready){say('Checking your payment. Your credits or lesson will appear after confirmation.');let checks=0;const timer=setInterval(async()=>{await loadAccount();if(++checks>=12){clearInterval(timer);say('Check your lessons and credits above. If confirmation is still pending, contact Alex.');}},5000);}
 if(user?.email?.toLowerCase()===OWNER_EMAIL){const link=document.createElement('a');link.href='/admin.html';link.textContent='Teacher settings';root.append(link);}
