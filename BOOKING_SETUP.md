@@ -14,7 +14,7 @@ STRIPE_SECRET_KEY must be from the new personal account's sandbox. Create a webh
 
 For Google Calendar, create a web OAuth client with callback `APP_URL/api/google-callback`. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Generate APP_ENCRYPTION_KEY with `openssl rand -base64 32`; it encrypts the offline Calendar token in the database. Sign in with the verified teacher account, open `/admin.html`, connect Google Calendar, and set weekly hours. The default schedule is closed. Busy checks include the teacher's primary, Preply, and italki calendars; any failed calendar check closes availability.
 
-The legacy Google booking page remains a link while configuration is incomplete; fake times and simulated payments are never displayed.
+Students book on the site. Google Calendar checks availability and sends invitations in the background.
 
 ## Validation
 
@@ -22,4 +22,4 @@ The legacy Google booking page remains a link while configuration is incomplete;
 
 ## Before release
 
-Test new signup, email verification, sign-out/sign-in, session reload, password reset, purchases, repeated webhook delivery, credit redemption, overlapping purchase attempts and the one-intro limit. Verify Google invitations and Meet links. A paid lesson whose calendar changed remains pending for webhook retry/teacher review and must never be shown as confirmed. Refund automation is not yet implemented; refunds require teacher review and credit adjustment before release. Production can serve the booking page with the Google Calendar fallback while BOOKING_ENABLED is unset or false. Set BOOKING_ENABLED=true in the sandbox when its credentials and schedule are configured. Enable it in production only after the end-to-end checks pass and payment recovery and refund handling are completed. Group reservations require a separate schedule and booking flow.
+Test new signup, email verification, sign-out/sign-in, session reload, password reset, purchases, repeated webhook delivery, credit redemption, overlapping purchase attempts and the one-intro limit. Verify Google invitations and Meet links. A paid lesson whose calendar changed remains pending for webhook retry/teacher review and must never be shown as confirmed. Refund automation is not yet implemented; refunds require teacher review and credit adjustment before release. Production can serve the booking page with a coming-soon status while BOOKING_ENABLED is unset or false. Set BOOKING_ENABLED=true in the sandbox when its credentials and schedule are configured. Enable it in production only after the end-to-end checks pass and payment recovery and refund handling are completed. Group reservations require a separate schedule and booking flow.

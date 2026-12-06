@@ -31,7 +31,8 @@ root.innerHTML = `
           <strong>$${option.cents / 100}</strong>
         </button>`).join('')}
     </div>
-    <button id="individual-options" class="primary booking-action" aria-controls="individual-booking" aria-expanded="false">See available times</button>
+    <button id="individual-options" class="primary booking-action" aria-controls="individual-booking" aria-expanded="false" hidden>See available times</button>
+    <p id="individual-unavailable" class="booking-note" role="status">Checking booking availability…</p>
   </section>
   <section class="group-section" aria-labelledby="group-heading">
     <h3 id="group-heading">Group classes</h3>
@@ -52,11 +53,6 @@ root.innerHTML = `
 <div class="schedule-heading"><h3>Choose a time</h3><div><button id="previous-week" aria-label="Previous week">‹</button><button id="next-week" aria-label="Next week">›</button></div></div>
 <p class="booking-note" id="timezone"></p>
 <div id="lesson-times" class="lesson-times" aria-live="polite"></div>
-</div>
-<div id="booking-fallback" hidden>
-<h3>Book through Google Calendar</h3>
-<p class="booking-note">Use Alex’s calendar to book a lesson while online checkout is being set up.</p>
-<a class="primary calendar-link" href="https://calendar.google.com/calendar/appointments/schedules/AcZssZ15eKC-3D3GJrD7-MMyr8IRhB8AIZa_x8WUrK0yESQkM-vrpuJe4Q9XlOQ8JeA62d5vPgyCNi7N" target="_blank" rel="noopener">Open booking calendar</a>
 </div>
 </div>
 <div class="booking-checkout" id="booking-checkout" hidden><div><strong id="selection-summary"></strong><p class="booking-note" id="tax-note"></p></div><div class="checkout-buttons"><button id="redeem-credit" hidden>Use 1 credit</button><button id="pay-button" class="primary">Sign in to book</button></div></div>
@@ -109,9 +105,12 @@ function render(){
   document.querySelectorAll('[data-offer]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.offer===offer));b.disabled=b.dataset.offer==='intro'&&details?.introUsed;});
   const ready = config?.ready === true;
   $('account-button').hidden = !ready;
-  individualOptions.textContent = !ready ? 'Open booking options' : pack ? 'Continue with pack' : 'See available times';
+  individualOptions.hidden = !ready;
+  individualOptions.textContent = pack ? 'Continue with pack' : 'See available times';
+  $('individual-unavailable').hidden = ready;
+  $('individual-unavailable').textContent = config ? 'Online booking opens soon.' : 'Checking booking availability…';
   $('group-availability').textContent = `${subject === 'latin' ? 'Latin' : 'English'} group classes are coming soon.`;
-  $('schedule-panel').hidden = ready && pack;
+  $('schedule-panel').hidden = !ready || pack;
   $('schedule-controls').hidden = !ready;
   $('booking-checkout').hidden = !ready;
   $('selection-summary').textContent=`${o.label} · US$${o.cents/100}${pack?'':` · ${subject==='latin'?'Latin':'English'}`}`;
@@ -121,7 +120,6 @@ function render(){
   $('redeem-credit').hidden=offer!=='single'||!(details?.credits>0);
   $('redeem-credit').disabled=busy||!selected||!config?.ready;
   $('previous-week').disabled=week===0;$('next-week').disabled=week>=3;
-  $('booking-fallback').hidden=config?.ready!==false;
   $('my-lessons').replaceChildren();
   if(details?.bookings?.length){const h=document.createElement('h3');h.textContent='Your lessons';$('my-lessons').append(h);for(const b of details.bookings){const p=document.createElement('p');p.textContent=`${b.subject==='latin'?'Latin':'English'} · ${format.format(new Date(b.starts_at))}`;if(b.meeting_url){const link=document.createElement('a');link.href=b.meeting_url;link.textContent='Join lesson';link.rel='noopener';link.target='_blank';p.append(' · ',link);}$('my-lessons').append(p);}}
 }

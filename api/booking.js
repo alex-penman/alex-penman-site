@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     const action = req.query.action || 'config';
     if (req.method === 'GET' && action === 'config') return res.json({ authUrl: AUTH_URL, offers: OFFERS, ready: await ready(), tax: process.env.STRIPE_TAX_ENABLED === 'true' });
     if (process.env.BOOKING_ENABLED !== 'true' && !action.startsWith('admin')) {
-      throw new AppError('Online booking is being set up. Please use Alex’s booking calendar.', 503);
+      throw new AppError('Online booking is being set up. Please check back soon.', 503);
     }
     if (req.method === 'GET' && action === 'availability') return res.json({ slots: await availability(req.query.start, req.query.offer === 'intro' ? 15 : 60) });
     const user = await authenticate(req, { admin: action.startsWith('admin'), verified: action !== 'account' });
