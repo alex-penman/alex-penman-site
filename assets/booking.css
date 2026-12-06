@@ -7,8 +7,8 @@
 }
 
 .booking h2, .booking h3 { margin: 0; line-height: 1.25; }
-.booking h2 { font: 400 clamp(26px, 4vw, 32px)/1.15 var(--serif); }
-.booking h3 { font-size: 17px; }
+.booking h2 { font: 650 clamp(24px, 4vw, 34px)/1.15 var(--sans); }
+.booking h3 { font-size: clamp(16px, 2vw, 19px); }
 .booking p { margin: 8px 0 0; }
 .booking-note { color: var(--muted); font-size: 13px; line-height: 1.5; }
 
@@ -20,7 +20,7 @@
 }
 .booking-head { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 
-.booking button, .booking .calendar-link {
+.booking button, .booking .calendar-link, .booking summary {
   font: 500 14px/1.3 var(--sans);
   border: 1px solid var(--line);
   background: var(--card);
@@ -31,7 +31,7 @@
   cursor: pointer;
 }
 .booking button:hover:not(:disabled) { border-color: var(--accent); }
-.booking :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.booking :is(button, a, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .booking button:disabled { opacity: .5; cursor: not-allowed; }
 .booking button[aria-pressed="true"] { background: #eef5f5; border-color: var(--accent); }
 .booking .primary { background: var(--accent); color: white; font-weight: 600; }
@@ -39,26 +39,56 @@
 
 .booking-columns {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 24px;
-  margin-top: 18px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(16px, 3vw, 28px);
+  margin-top: 20px;
 }
-.booking fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
-.booking fieldset + fieldset { margin-top: 16px; }
-.booking legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
-.subject-buttons { display: flex; gap: 8px; }
-.subject-buttons button { min-width: 84px; }
-.offers { display: grid; gap: 6px; }
-.booking .offer {
+.booking-columns h3 { margin-bottom: 10px; }
+.subject-buttons { display: flex; justify-content: center; margin-top: 16px; }
+.subject-buttons button { min-width: 84px; border-radius: 0 6px 6px 0; }
+.subject-buttons button:first-child { border-radius: 6px 0 0 6px; margin-right: -1px; }
+.booking .subject-buttons button[aria-pressed="true"] {
+  position: relative;
+  background: var(--accent);
+  color: white;
+}
+.offers, .group-prices {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.offers { display: grid; }
+.booking .offer, .group-prices > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 46px;
+  padding: 9px 12px;
   text-align: left;
 }
-.offer strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.booking .offer { border: 0; border-radius: 0; }
+.booking .offer:first-child, .group-prices > div:first-child { border-radius: 7px 7px 0 0; }
+.booking .offer:last-child, .group-prices > div:last-child { border-radius: 0 0 7px 7px; }
+.booking .offer + .offer, .group-prices > div + div { border-top: 1px solid var(--line); }
+.booking .offer[aria-pressed="true"] { box-shadow: inset 3px 0 var(--accent); }
+.booking .offer:hover:not(:disabled) { background: #eef5f5; }
+.offer strong, .group-prices dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .offer small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.group-section { border-left: 1px solid var(--line); padding-left: clamp(16px, 3vw, 28px); }
+.group-prices { font-size: 14px; }
+.group-prices dd { font-weight: 600; }
+.booking .booking-action { margin-top: 12px; }
+.booking summary { display: inline-flex; align-items: center; list-style: none; }
+.booking summary::-webkit-details-marker { display: none; }
+.booking .booking-currency {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+#individual-booking { margin-top: 14px; }
 
 .schedule-panel { background: #f6f8f8; border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
 .schedule-heading > div { display: flex; gap: 4px; }
@@ -90,7 +120,8 @@
 .booking a { color: var(--accent); }
 
 @media (max-width: 650px) {
-  .booking-columns { grid-template-columns: 1fr; gap: 16px; }
+  .booking-columns { grid-template-columns: 1fr; gap: 18px; }
+  .group-section { border-left: 0; padding-left: 0; }
   .booking-checkout { align-items: stretch; flex-direction: column; }
   .checkout-buttons button { flex: 1 1 auto; }
 }
