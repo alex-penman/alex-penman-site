@@ -13,14 +13,24 @@ async function api(action, body) {
   const r = await fetch('/api/booking?action=' + action, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
   const data = await r.json(); if (!r.ok) throw new Error(data.error || 'Please try again.'); return data;
 }
-root.innerHTML = `<div class="booking-head"><div><h2>Book your next lesson</h2><p>English or Latin. One teacher, lessons that fit you.</p></div><button id="account-button" type="button">Sign in</button></div>
+root.innerHTML = `<div class="booking-head"><h2>Book a lesson</h2><button id="account-button" type="button">Sign in</button></div>
 <div id="account-summary" class="account-summary" hidden></div>
-<div class="booking-columns"><div><fieldset><legend>What would you like to learn?</legend><div class="subject-buttons"><button data-subject="english" aria-pressed="true">English</button><button data-subject="latin" aria-pressed="false">Latin</button></div></fieldset>
-<fieldset><legend>Choose your lesson</legend><div class="offers">${Object.entries(OFFERS).map(([code,o])=>`<button class="offer" data-offer="${code}" aria-pressed="${code==='intro'}"><span>${o.label}</span><strong>US$${o.cents/100}</strong><small>${o.credits ? `${o.credits} × 60 minutes` : `${o.minutes} minutes`}${code==='intro'?' · One per student':''}</small></button>`).join('')}</div><p class="booking-note">Pack credits work for both English and Latin.</p></fieldset></div>
-<div class="schedule-panel" id="schedule-panel"><div class="schedule-heading"><h3>Choose a time</h3><div><button id="previous-week" aria-label="Previous week">‹</button><button id="next-week" aria-label="Next week">›</button></div></div><p class="booking-note" id="timezone"></p><div id="lesson-times" class="lesson-times"></div></div></div>
-<div class="booking-checkout"><div><strong id="selection-summary"></strong><p class="booking-note" id="tax-note"></p></div><div class="checkout-buttons"><button id="redeem-credit" hidden>Use 1 credit</button><button id="pay-button" class="primary">Sign in to book</button></div></div>
+<div class="booking-columns"><div><fieldset><legend>Language</legend><div class="subject-buttons"><button data-subject="english" aria-pressed="true">English</button><button data-subject="latin" aria-pressed="false">Latin</button></div></fieldset>
+<fieldset><legend>Lesson options</legend><div class="offers">${Object.entries(OFFERS).map(([code,o])=>`<button class="offer" data-offer="${code}" aria-pressed="${code==='intro'}"><span>${o.label}${code === 'intro' ? '<small>One per student</small>' : o.credits ? `<small>${o.credits} × 60 minutes</small>` : ''}</span><strong>US$${o.cents/100}</strong></button>`).join('')}</div><p class="booking-note">Pack credits work for both English and Latin.</p></fieldset></div>
+<div class="schedule-panel" id="schedule-panel">
+<div id="schedule-controls" hidden>
+<div class="schedule-heading"><h3>Choose a time</h3><div><button id="previous-week" aria-label="Previous week">‹</button><button id="next-week" aria-label="Next week">›</button></div></div>
+<p class="booking-note" id="timezone"></p>
+<div id="lesson-times" class="lesson-times" aria-live="polite"></div>
+</div>
+<div id="booking-fallback" hidden>
+<h3>Book through Google Calendar</h3>
+<p class="booking-note">Use Alex’s calendar to book a lesson while online checkout is being set up.</p>
+<a class="primary calendar-link" href="https://calendar.google.com/calendar/appointments/schedules/AcZssZ15eKC-3D3GJrD7-MMyr8IRhB8AIZa_x8WUrK0yESQkM-vrpuJe4Q9XlOQ8JeA62d5vPgyCNi7N" target="_blank" rel="noopener">Open booking calendar</a>
+</div>
+</div></div>
+<div class="booking-checkout" id="booking-checkout" hidden><div><strong id="selection-summary"></strong><p class="booking-note" id="tax-note"></p></div><div class="checkout-buttons"><button id="redeem-credit" hidden>Use 1 credit</button><button id="pay-button" class="primary">Sign in to book</button></div></div>
 <p id="booking-status" class="booking-status" role="status" aria-live="polite"></p><div id="my-lessons"></div>
-<p class="booking-note" id="booking-fallback" hidden>While online checkout is being connected, you can <a href="https://calendar.google.com/calendar/appointments/schedules/AcZssZ15eKC-3D3GJrD7-MMyr8IRhB8AIZa_x8WUrK0yESQkM-vrpuJe4Q9XlOQ8JeA62d5vPgyCNi7N" target="_blank" rel="noopener">book through Alex’s current calendar</a>.</p>
 <dialog id="signin-dialog"><form id="signin-form"><button type="button" id="close-signin" class="dialog-close" aria-label="Close sign in">×</button><h2 id="auth-heading">Welcome back</h2><label id="name-label" hidden>Your name<input id="auth-name" autocomplete="name"></label><label>Email<input id="auth-email" type="email" autocomplete="email" required></label><label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label><label id="otp-label" hidden>Verification code<input id="auth-otp" autocomplete="one-time-code" inputmode="numeric"></label><p id="auth-error" role="alert"></p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-toggle">Create an account</button><button type="button" id="forgot-password">Forgot password?</button></form></dialog>`;
 let authMode = 'signin';
 function authView(mode) { authMode=mode; $('name-label').hidden=mode!=='signup'; $('password-label').hidden=['verify','reset'].includes(mode); $('auth-password').required=!['verify','reset'].includes(mode); $('otp-label').hidden=!['verify','resetConfirm'].includes(mode); $('auth-otp').required=['verify','resetConfirm'].includes(mode); $('auth-heading').textContent=({signin:'Welcome back',signup:'Create your account',verify:'Verify your email',reset:'Reset your password',resetConfirm:'Choose a new password'})[mode]; $('auth-submit').textContent=({signin:'Sign in',signup:'Create account',verify:'Verify email',reset:'Send reset code',resetConfirm:'Save new password'})[mode]; $('auth-toggle').textContent=mode==='signup'?'Already have an account?':'Create an account'; $('auth-error').textContent=''; }
@@ -51,7 +61,10 @@ function render(){
   $('account-summary').hidden=!user;$('account-summary').textContent=user?`${user.name||user.email} · ${details?.credits??'—'} lesson credits`:'';
   document.querySelectorAll('[data-subject]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.subject===subject)));
   document.querySelectorAll('[data-offer]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.offer===offer));b.disabled=b.dataset.offer==='intro'&&details?.introUsed;});
-  $('schedule-panel').hidden=pack;
+  const ready = config?.ready === true;
+  $('schedule-panel').hidden = ready && pack;
+  $('schedule-controls').hidden = !ready;
+  $('booking-checkout').hidden = !ready;
   $('selection-summary').textContent=`${o.label} · US$${o.cents/100}${pack?'':` · ${subject==='latin'?'Latin':'English'}`}`;
   $('tax-note').textContent=config?.tax?'Applicable tax is calculated at checkout.':'Prices in US dollars.';
   $('pay-button').textContent=user?`Continue to payment · US$${o.cents/100}`:'Sign in to book';
@@ -64,13 +77,14 @@ function render(){
   if(details?.bookings?.length){const h=document.createElement('h3');h.textContent='Your lessons';$('my-lessons').append(h);for(const b of details.bookings){const p=document.createElement('p');p.textContent=`${b.subject==='latin'?'Latin':'English'} · ${format.format(new Date(b.starts_at))}`;if(b.meeting_url){const link=document.createElement('a');link.href=b.meeting_url;link.textContent='Join lesson';link.rel='noopener';link.target='_blank';p.append(' · ',link);}$('my-lessons').append(p);}}
 }
 let timesRequest=0;
-async function loadTimes(){const request=++timesRequest;selected=null;render();$('lesson-times').textContent='Checking availability…';try{const start=new Date();start.setUTCHours(0,0,0,0);start.setUTCDate(start.getUTCDate()+week*7);const data=await api('availability&start='+encodeURIComponent(start.toISOString())+'&offer='+offer);if(request!==timesRequest)return;$('lesson-times').replaceChildren();if(!data.slots.length)$('lesson-times').textContent='No lesson times are available this week.';for(const slot of data.slots){const button=document.createElement('button');button.textContent=format.format(new Date(slot.start));button.onclick=()=>{selected=slot;for(const el of $('lesson-times').children)el.setAttribute('aria-pressed',String(el===button));render();};button.setAttribute('aria-pressed','false');$('lesson-times').append(button);}}catch(e){if(request===timesRequest)$('lesson-times').textContent=e.message;}}
+async function loadTimes(){const request=++timesRequest;selected=null;render();if(!config?.ready||OFFERS[offer].credits)return;$('lesson-times').textContent='Checking availability…';try{const start=new Date();start.setUTCHours(0,0,0,0);start.setUTCDate(start.getUTCDate()+week*7);const data=await api('availability&start='+encodeURIComponent(start.toISOString())+'&offer='+offer);if(request!==timesRequest)return;$('lesson-times').replaceChildren();if(!data.slots.length)$('lesson-times').textContent='No lesson times are available this week.';for(const slot of data.slots){const button=document.createElement('button');button.textContent=format.format(new Date(slot.start));button.onclick=()=>{selected=slot;for(const el of $('lesson-times').children)el.setAttribute('aria-pressed',String(el===button));render();};button.setAttribute('aria-pressed','false');$('lesson-times').append(button);}}catch(e){if(request===timesRequest)$('lesson-times').textContent=e.message;}}
 root.addEventListener('click',e=>{const s=e.target.closest('[data-subject]'),o=e.target.closest('[data-offer]');if(s){subject=s.dataset.subject;render();}if(o&&!o.disabled){offer=o.dataset.offer;loadTimes();}});
 $('previous-week').onclick=()=>{week--;loadTimes();};$('next-week').onclick=()=>{week++;loadTimes();};
 async function purchase(useCredit){if(!user){authView('signin');$('signin-dialog').showModal();return;}busy=true;render();say(useCredit?'Confirming your lesson…':'Opening secure checkout…');try{const data=await api(useCredit?'redeem':'checkout',{offer,subject,start:selected?.start});if(data.url)location.assign(data.url);else{say('Your lesson is confirmed. Check your calendar invitation.');await loadAccount();await loadTimes();}}catch(e){say(e.message);}finally{busy=false;render();}}
 $('pay-button').onclick=()=>purchase(false);$('redeem-credit').onclick=()=>purchase(true);
 $('timezone').textContent='Times shown in '+Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ');
-try{config=await api('config');}catch{config={ready:false,tax:false};say('Online booking is being connected.');}
+try{config=await api('config');}catch{config={ready:false,tax:false};}
+render();
 try{const session=await auth.getSession();user=session.data?.user||null;}catch{}
 await loadAccount();await loadTimes();
 if(new URLSearchParams(location.search).get('payment')==='received'){say('Checking your payment. Your credits or lesson will appear after confirmation.');let checks=0;const timer=setInterval(async()=>{await loadAccount();if(++checks>=12){clearInterval(timer);say('Check your lessons and credits above. If confirmation is still pending, contact Alex.');}},5000);}
