@@ -34,7 +34,6 @@
     .intro-copy{min-width:0;padding-block:4px}
     @media(max-width:600px){.intro{grid-template-columns:clamp(66px,24vw,124px) minmax(0,1fr) clamp(66px,24vw,124px)}.intro-portrait{height:clamp(160px,54vw,230px)}.intro-top{margin-bottom:7px}.intro h1{font-size:clamp(24px,7.2vw,42px);margin:0 0 9px}.intro .teacher-title{font-size:clamp(16px,4.2vw,23px);margin-bottom:8px}.intro .book-button{font-size:14px;margin-top:4px;padding:9px 12px}}
   </style>
-  <link rel="stylesheet" href="/assets/booking.css">
 </head>
 <body>
   <main class="shell">
@@ -48,7 +47,7 @@
       </div>
       <img class="intro-portrait" src="assets/alex-legionary-framed.webp" alt="" width="220" height="545" decoding="async">
     </section>
-    <section id="booking" class="booking" aria-label="Book a lesson"><p>Loading booking…</p></section>
+    <section id="booking" class="booking" aria-label="Book a lesson" data-i18n-attr="aria-label:bookingAria"><iframe src="https://calendar.app.google/hNPdGCwZVTcvgaFS9" title="Book an appointment with Alex" data-i18n-attr="title:iframeTitle" loading="lazy"></iframe><p class="note"><a class="book-button" href="https://calendar.app.google/hNPdGCwZVTcvgaFS9" target="_blank" rel="noopener noreferrer" data-i18n="bookLabel">Book a lesson</a></p><p class="note" data-i18n="note">The booking calendar is provided by Google Calendar.</p></section>
   </main>
   <footer><div class="shell" data-i18n="footer">© 2026 Alex · Booking</div></footer>
   <script>
@@ -74,6 +73,5 @@
     languageButton.addEventListener('click',()=>{languageMenu.hidden=!languageMenu.hidden;languageButton.setAttribute('aria-expanded',String(!languageMenu.hidden))});languageMenu.addEventListener('click',e=>{const option=e.target.closest('[data-language]');if(!option)return;setLanguage(option.dataset.language);closeLanguageMenu();});document.addEventListener('click',e=>{if(!e.target.closest('.language'))closeLanguageMenu()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLanguageMenu()});
     const saved=(()=>{try{return localStorage.getItem('teacherAlexLanguage')}catch(e){return null}})(),browser=(navigator.languages||[navigator.language||'en']).map(x=>x.toLowerCase()),detected=supported.find(x=>browser.some(b=>b===x.toLowerCase()||b.startsWith(x.toLowerCase().split('-')[0])));setLanguage(supported.includes(saved)?saved:(detected||'en'));
   </script>
-  <script type="module" src="/assets/booking.js"></script>
 </body>
 </html>
