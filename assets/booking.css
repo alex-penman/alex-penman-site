@@ -76,7 +76,7 @@
 .booking .offer:hover:not(:disabled) { background: #eef5f5; }
 .offer strong, .group-prices dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .offer small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
-.group-section { border-left: 1px solid var(--line); padding-left: clamp(16px, 3vw, 28px); }
+.group-section { border-right: 1px solid var(--line); padding-right: clamp(16px, 3vw, 28px); }
 .group-prices { font-size: 14px; }
 .group-prices dd { font-weight: 600; }
 .booking .booking-action { margin-top: 12px; }
@@ -120,7 +120,12 @@
 
 @media (max-width: 650px) {
   .booking-columns { grid-template-columns: 1fr; gap: 18px; }
-  .group-section { border-left: 0; padding-left: 0; }
+  .group-section { border-right: 0; padding-right: 0; }
   .booking-checkout { align-items: stretch; flex-direction: column; }
   .checkout-buttons button { flex: 1 1 auto; }
 }
+
+.group-classes { display: grid; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+.group-classes li { display: grid; gap: 5px; padding: 10px 0; border-top: 1px solid var(--line); }
+.group-classes li span { font-size: 14px; }
+.group-classes button { justify-self: start; }
