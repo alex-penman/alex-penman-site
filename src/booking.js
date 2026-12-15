@@ -9,7 +9,7 @@ const format = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'sh
 function say(message) { $('booking-status').textContent = message; }
 async function api(action, body) {
   const headers = {};
-  if (user) { const token = await auth.token(); if (token.error || !token.data?.token) throw new Error('Please sign in again.'); headers.Authorization = 'Bearer ' + token.data.token; }
+  if (user) { const token = await auth.token(); if (token.error || !token.data?.token) throw new Error('Please sign in again.'); headers['X-Booking-Authorization'] = 'Bearer ' + token.data.token; }
   if (body) headers['Content-Type'] = 'application/json';
   const r = await fetch('/api/booking?action=' + action, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
   const data = await r.json(); if (!r.ok) throw new Error(data.error || 'Please try again.'); return data;
