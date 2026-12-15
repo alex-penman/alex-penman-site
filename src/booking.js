@@ -7,12 +7,26 @@ const $ = id => document.getElementById(id);
 let user = null, details = null, config = null, offer = 'intro', subject = 'english', selected = null, week = 0, busy = false;
 const format = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 function say(message) { $('booking-status').textContent = message; }
+function requireSignIn(message = 'Please sign in again.') {
+  user = null;
+  details = null;
+  return new Error(message);
+}
 async function api(action, body) {
   const headers = {};
-  if (user && ['account', 'checkout', 'redeem'].includes(action)) { const token = await auth.token(); if (token.error || !token.data?.token) throw new Error('Please sign in again.'); headers['X-Booking-Authorization'] = 'Bearer ' + token.data.token; }
+  const needsSession = ['account', 'checkout', 'redeem'].includes(action);
+  if (needsSession) {
+    if (!user) throw requireSignIn();
+    const token = await auth.token();
+    if (token.error || !token.data?.token) throw requireSignIn();
+    headers['X-Booking-Authorization'] = 'Bearer ' + token.data.token;
+  }
   if (body) headers['Content-Type'] = 'application/json';
   const r = await fetch('/api/booking?action=' + action, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
-  const data = await r.json(); if (!r.ok) throw new Error(data.error || 'Please try again.'); return data;
+  const data = await r.json();
+  if (needsSession && r.status === 401) throw requireSignIn(data.error);
+  if (!r.ok) throw new Error(data.error || 'Please try again.');
+  return data;
 }
 const paymentReceived = new URLSearchParams(location.search).get('payment') === 'received';
 root.innerHTML = `
@@ -132,7 +146,36 @@ let timesRequest=0;
 async function loadTimes(){const request=++timesRequest;selected=null;render();if(individualBooking.hidden||!config?.ready||OFFERS[offer].credits)return;$('lesson-times').textContent='Checking availability…';try{const start=new Date();start.setUTCHours(0,0,0,0);start.setUTCDate(start.getUTCDate()+week*7);const data=await api('availability&start='+encodeURIComponent(start.toISOString())+'&offer='+offer);if(request!==timesRequest)return;$('lesson-times').replaceChildren();if(!data.slots.length)$('lesson-times').textContent='No lesson times are available this week.';for(const slot of data.slots){const button=document.createElement('button');button.textContent=format.format(new Date(slot.start));button.onclick=()=>{selected=slot;for(const el of $('lesson-times').children)el.setAttribute('aria-pressed',String(el===button));render();};button.setAttribute('aria-pressed','false');$('lesson-times').append(button);}}catch(e){if(request===timesRequest)$('lesson-times').textContent=e.message;}}
 root.addEventListener('click',e=>{const s=e.target.closest('[data-subject]'),o=e.target.closest('[data-offer]');if(s){subject=s.dataset.subject;render();}if(o&&!o.disabled){offer=o.dataset.offer;loadTimes();}});
 $('previous-week').onclick=()=>{week--;loadTimes();};$('next-week').onclick=()=>{week++;loadTimes();};
-async function purchase(useCredit){if(!user){authView('signin');$('signin-dialog').showModal();return;}busy=true;render();say(useCredit?'Confirming your lesson…':'Opening secure checkout…');try{const data=await api(useCredit?'redeem':'checkout',{offer,subject,start:selected?.start});if(data.url)location.assign(data.url);else{say('Your lesson is confirmed. Check your calendar invitation.');await loadAccount();await loadTimes();}}catch(e){say(e.message);}finally{busy=false;render();}}
+async function purchase(useCredit) {
+  if (!user) {
+    authView('signin');
+    $('signin-dialog').showModal();
+    return;
+  }
+  busy = true;
+  render();
+  say(useCredit ? 'Confirming your lesson…' : 'Opening secure checkout…');
+  try {
+    const data = await api(useCredit ? 'redeem' : 'checkout', { offer, subject, start: selected?.start });
+    if (data.url) {
+      location.assign(data.url);
+    } else {
+      say('Your lesson is confirmed. Check your calendar invitation.');
+      await loadAccount();
+      await loadTimes();
+    }
+  } catch (error) {
+    say(error.message);
+    if (!user) {
+      authView('signin');
+      $('auth-error').textContent = error.message;
+      $('signin-dialog').showModal();
+    }
+  } finally {
+    busy = false;
+    render();
+  }
+}
 $('pay-button').onclick=()=>purchase(false);$('redeem-credit').onclick=()=>purchase(true);
 $('timezone').textContent='Times shown in '+Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ');
 try{config=await api('config');}catch{config={ready:false,tax:false};}
