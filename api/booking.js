@@ -28,5 +28,5 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'admin-schedule') { await saveSetting('schedule', validateSchedule(req.body)); return res.json({ saved: true }); }
     if (req.method === 'POST' && action === 'admin-google') return res.json({ url: await oauthStart(user) });
     throw new AppError('Not found.', 404);
-  } catch (error) { console.error('Booking request failed', { action: req.query.action, stage, previewDbHostMatches: process.env.VERCEL_ENV === 'preview' && error.syscall === 'getaddrinfo' ? error.hostname === "ep-misty-flower-bk6mkjkk-pooler.c-2.ap-southeast-2.aws.neon.tech" : undefined, code: error.code, name: error.name, syscall: ['connect', 'getaddrinfo', 'read', 'write'].includes(error.syscall) ? error.syscall : undefined }); return res.status(error.status || 500).json({ error: error.status ? error.message : 'We could not complete that request. Please try again shortly.' }); }
+  } catch (error) { console.error('Booking request failed', { action: req.query.action, stage, code: error.code, name: error.name, syscall: ['connect', 'getaddrinfo', 'read', 'write'].includes(error.syscall) ? error.syscall : undefined }); return res.status(error.status || 500).json({ error: error.status ? error.message : 'We could not complete that request. Please try again shortly.' }); }
 }
