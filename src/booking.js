@@ -40,42 +40,16 @@ root.innerHTML = `
   <button data-subject="english" aria-pressed="true">English</button>
   <button data-subject="latin" aria-pressed="false">Latin</button>
 </div>
-<div class="booking-columns">
-  <section class="group-section" aria-labelledby="group-heading">
-    <h3 id="group-heading">Group classes</h3>
-    <dl class="group-prices">
-      <div><dt>First group class</dt><dd>Free</dd></div>
-      <div><dt>After your first class</dt><dd>$10 per class</dd></div>
-    </dl>
-    <details class="group-options">
-      <summary class="primary booking-action">See group classes</summary>
-      <p class="booking-note" id="group-availability" role="status"></p><ul id="group-classes" class="group-classes"></ul>
-    </details>
-  </section>
-  <section aria-labelledby="individual-heading">
-    <h3 id="individual-heading">Individual lessons</h3>
-    <div class="offers" role="group" aria-label="Individual lesson options">
-      ${Object.entries(OFFERS).map(([code, option]) => `
-        <button class="offer" data-offer="${code}" aria-pressed="${code === 'intro'}">
-          <span>${option.label}${code === 'intro' ? '<small>One per student</small>' : option.credits ? `<small>${option.credits} × 60 minutes</small>` : ''}</span>
-          <strong>$${option.cents / 100}</strong>
-        </button>`).join('')}
-    </div>
-    <button id="individual-options" class="primary booking-action" aria-controls="individual-booking" aria-expanded="false" hidden>See available times</button>
-    <p id="individual-unavailable" class="booking-note" role="status">Checking booking availability…</p>
-  </section>
+<div class="calendar-toolbar"><label>Individual lesson <select id="lesson-offer"><option value="intro">15-minute intro · US$2</option><option value="single">60-minute lesson · US$20</option></select></label><p class="booking-note">Groups · First free, then US$10</p></div>
+<p id="individual-unavailable" class="booking-note" role="status">Checking availability…</p>
+<section id="schedule-panel" hidden aria-labelledby="calendar-title">
+<div class="schedule-heading"><div><h3 id="calendar-title">Weekly calendar</h3><p class="booking-note" id="timezone"></p></div><div><button id="previous-week" aria-label="Previous week">‹</button> <button id="next-week" aria-label="Next week">›</button></div></div>
+<ul class="cal-key"><li class="cal-open">Individual available</li><li class="cal-blocked">Individual blocked</li><li class="cal-group">Group seats open</li><li class="cal-full">Group full</li></ul>
+<div class="calendar-scroll" tabindex="0" aria-label="Weekly booking calendar"><div id="weekly-calendar" class="weekly-calendar"></div></div>
+<p class="booking-note" id="calendar-status" role="status"></p></section>
+<div id="individual-booking"><div class="booking-checkout" id="booking-checkout" hidden><div><strong id="selection-summary"></strong><p class="booking-note" id="tax-note"></p></div><div class="checkout-buttons"><button id="redeem-credit" hidden>Use 1 credit</button><button id="pay-button" class="primary">Sign in to book</button></div></div>
 </div>
-<p class="booking-note booking-currency">Prices in USD</p>
-<div id="individual-booking" hidden>
-<div class="schedule-panel" id="schedule-panel">
-<div id="schedule-controls" hidden>
-<div class="schedule-heading"><h3>Choose a time</h3><div><button id="previous-week" aria-label="Previous week">‹</button><button id="next-week" aria-label="Next week">›</button></div></div>
-<p class="booking-note" id="timezone"></p>
-<div id="lesson-times" class="lesson-times" aria-live="polite"></div>
-</div>
-</div>
-<div class="booking-checkout" id="booking-checkout" hidden><div><strong id="selection-summary"></strong><p class="booking-note" id="tax-note"></p></div><div class="checkout-buttons"><button id="redeem-credit" hidden>Use 1 credit</button><button id="pay-button" class="primary">Sign in to book</button></div></div>
-</div>
+<details id="lesson-packs" hidden><summary>Individual lesson packs</summary><div class="pack-options"><button data-pack="five">5 lessons · US$90</button> <button data-pack="ten">10 lessons · US$170</button></div></details>
 <p id="booking-status" class="booking-status" role="status" aria-live="polite"></p><div id="my-lessons"></div>
 <dialog id="signin-dialog"><form id="signin-form"><button type="button" id="close-signin" class="dialog-close" aria-label="Close sign in">×</button><h2 id="auth-heading">Welcome back</h2><label id="name-label" hidden>Your name<input id="auth-name" autocomplete="name"></label><label>Email<input id="auth-email" type="email" autocomplete="email" required></label><label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label><label id="otp-label" hidden>Verification code<input id="auth-otp" autocomplete="one-time-code" inputmode="numeric"></label><p id="auth-error" role="alert"></p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-toggle">Create an account</button><button type="button" id="forgot-password">Forgot password?</button></form></dialog>`;
 let authMode = 'signin';
@@ -105,19 +79,16 @@ $('signin-form').onsubmit=async e=>{
   }catch(error){$('auth-error').textContent=error.message;}finally{$('auth-submit').disabled=false;}
 };
 async function loadAccount(){try{if(user)details=await api('account');}catch(e){say(e.message);}render();}
-const individualBooking = $('individual-booking');
-const individualOptions = $('individual-options');
-individualOptions.onclick = () => {
-  individualBooking.hidden = !individualBooking.hidden;
-  individualOptions.setAttribute('aria-expanded', String(!individualBooking.hidden));
-  if (!individualBooking.hidden) {
-    loadTimes();
-    individualBooking.scrollIntoView({ block: 'nearest' });
-  }
-};
-if (paymentReceived) {
-  individualBooking.hidden = false;
-  individualOptions.setAttribute('aria-expanded', 'true');
+let calendar = null;
+let calendarMessage = '';
+const timeOnly = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const dayOnly = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
+function dayAt(index) {
+  const day = new Date();
+  day.setHours(0, 0, 0, 0);
+  day.setDate(day.getDate() + week * 7 + index);
+  return day;
 }
 
 function render(){
@@ -125,17 +96,21 @@ function render(){
   $('account-button').textContent=user?'Sign out':'Sign in';
   $('account-summary').hidden=!user;$('account-summary').textContent=user?`${user.name||user.email} · ${details?.credits??'—'} lesson credits`:'';
   document.querySelectorAll('[data-subject]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.subject===subject)));
-  document.querySelectorAll('[data-offer]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.offer===offer));b.disabled=b.dataset.offer==='intro'&&details?.introUsed;});
+  const intro = $('lesson-offer').querySelector('option[value="intro"]');
+  intro.disabled = !!details?.introUsed;
+  if (intro.disabled && $('lesson-offer').value === 'intro') {
+    $('lesson-offer').value = 'single';
+    if (offer === 'intro') offer = 'single';
+    if (calendar) queueMicrotask(loadTimes);
+  }
   const ready = config?.ready === true;
   $('account-button').hidden = !ready && !teacherSignIn;
-  individualOptions.hidden = !ready;
-  individualOptions.textContent = pack ? 'Continue with pack' : 'See available times';
   $('individual-unavailable').hidden = ready;
-  $('individual-unavailable').textContent = config ? 'Online booking opens soon.' : 'Checking booking availability…';
-  renderGroups();
-  $('schedule-panel').hidden = !ready || pack;
-  $('schedule-controls').hidden = !ready;
-  $('booking-checkout').hidden = !ready;
+  $('individual-unavailable').textContent = config ? 'Online booking opens soon.' : 'Checking availability…';
+  $('schedule-panel').hidden = !ready;
+  $('lesson-packs').hidden = !ready;
+  $('booking-checkout').hidden = !ready || (!pack && !selected);
+  renderCalendar();
   $('selection-summary').textContent=`${o.label} · US$${o.cents/100}${pack?'':` · ${subject==='latin'?'Latin':'English'}`}`;
   $('tax-note').textContent=config?.tax?'Applicable tax is calculated at checkout.':'Prices in US dollars.';
   $('pay-button').textContent=user?`Continue to payment · US$${o.cents/100}`:'Sign in to book';
@@ -167,33 +142,70 @@ function render(){
     }
   }
 }
-function renderGroups() {
-  const list = $('group-classes');
-  const note = $('group-availability');
-  list.replaceChildren();
-  const classes = groups?.filter(entry => entry.subject === subject) ?? [];
-  if (!config?.ready || !classes.length) {
-    note.textContent = groups === null && config?.ready ? 'Checking group classes…' : 'No upcoming group classes for this language.';
-    return;
-  }
-  note.textContent = 'Times shown in ' + format.resolvedOptions().timeZone.replaceAll('_', ' ');
-  for (const entry of classes) {
-    const row = document.createElement('li');
-    const time = document.createElement('strong');
-    time.textContent = format.format(new Date(entry.starts_at));
-    const duration = Math.round((Date.parse(entry.ends_at) - Date.parse(entry.starts_at)) / 60_000);
-    const caption = document.createElement('span');
-    caption.textContent = `${duration} min · ${entry.remaining} ${entry.remaining === 1 ? 'seat' : 'seats'} left`;
-    const button = document.createElement('button');
-    button.type = 'button';
-    const booked = details?.groupBookings?.some(booking => booking.id === entry.id);
-    const free = details?.groupTrialUsed === false;
-    button.textContent = booked ? 'Seat booked' : entry.remaining <= 0 ? 'Full' :
-      !user ? 'Sign in to book' : !details ? 'Checking account…' : free ? 'Book free class' : 'Book · US$10';
-    button.disabled = !!booked || entry.remaining <= 0 || busy || (!!user && !details);
-    button.onclick = () => bookGroup(entry.id, free);
-    row.append(time, caption, button);
-    list.append(row);
+function renderCalendar() {
+  const grid = $('weekly-calendar');
+  grid.replaceChildren();
+  $('calendar-title').textContent = dayOnly.format(dayAt(0)) + ' – ' + dayOnly.format(dayAt(6));
+  $('calendar-status').textContent = calendarMessage;
+  if (!config?.ready) return;
+  const entries = [
+    ...(calendar?.slots ?? []).map(slot => ({ ...slot, kind: 'open' })),
+    ...(calendar?.blocked ?? []).map(slot => ({ ...slot, kind: 'blocked' })),
+    ...(groups ?? []).filter(group => group.subject === subject)
+      .map(group => ({ ...group, start: group.starts_at, kind: group.remaining > 0 ? 'group' : 'full' }))
+  ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+
+  for (let index = 0; index < 7; index++) {
+    const from = dayAt(index), to = dayAt(index + 1);
+    const column = document.createElement('section');
+    const title = document.createElement('h4');
+    title.textContent = dayOnly.format(from);
+    column.append(title);
+    const daily = entries.filter(entry => Date.parse(entry.start) >= +from && Date.parse(entry.start) < +to);
+    for (let item = 0; item < daily.length; item++) {
+      const entry = daily[item];
+      const time = timeOnly.format(new Date(entry.start));
+      const row = document.createElement(entry.kind === 'blocked' || entry.kind === 'full' ? 'div' : 'button');
+      row.className = 'calendar-entry cal-' + entry.kind;
+      if (entry.kind === 'blocked') {
+        let last = entry;
+        while (daily[item + 1]?.kind === 'blocked' && Date.parse(daily[item + 1].start) - Date.parse(last.start) === 900000) {
+          last = daily[++item];
+        }
+        row.textContent = time + (last === entry ? '' : '–' + timeOnly.format(new Date(last.start))) + ' · Blocked';
+      } else if (entry.kind === 'open') {
+        row.textContent = time + ' · Individual';
+        row.setAttribute('aria-pressed', String(selected?.start === entry.start));
+        row.disabled = busy;
+        row.onclick = () => {
+          offer = $('lesson-offer').value;
+          selected = entry;
+          render();
+          $('pay-button').focus();
+        };
+      } else {
+        const booked = details?.groupBookings?.some(booking => booking.id === entry.id);
+        const free = details?.groupTrialUsed === false;
+        row.textContent = time + ' · Group';
+        const status = document.createElement('small');
+        status.textContent = booked ? 'Booked' : entry.kind === 'full' ? 'Full' :
+          entry.remaining + (entry.remaining === 1 ? ' seat left' : ' seats left') +
+          (user && details ? (free ? ' · Free' : ' · US$10') : '');
+        row.append(status);
+        if (entry.kind === 'group') {
+          row.disabled = !!booked || busy || (!!user && !details);
+          row.onclick = () => bookGroup(entry.id, free);
+        }
+      }
+      column.append(row);
+    }
+    if (!daily.length) {
+      const empty = document.createElement('p');
+      empty.className = 'booking-note';
+      empty.textContent = calendar ? 'No times' : '—';
+      column.append(empty);
+    }
+    grid.append(column);
   }
 }
 
@@ -201,10 +213,10 @@ async function loadGroups() {
   if (!config?.ready) return;
   try { groups = (await api('group-classes')).classes; }
   catch {
-    $('group-availability').textContent = 'Group classes could not load. Refresh the page to try again.';
+    say('Group classes could not load. Refresh the page to try again.');
     return;
   }
-  renderGroups();
+  renderCalendar();
 }
 
 async function bookGroup(classId, useTrial) {
@@ -241,8 +253,36 @@ async function bookGroup(classId, useTrial) {
 }
 
 let timesRequest=0;
-async function loadTimes(){const request=++timesRequest;selected=null;render();if(individualBooking.hidden||!config?.ready||OFFERS[offer].credits)return;$('lesson-times').textContent='Checking availability…';try{const start=new Date();start.setUTCHours(0,0,0,0);start.setUTCDate(start.getUTCDate()+week*7);const data=await api('availability&start='+encodeURIComponent(start.toISOString())+'&offer='+offer);if(request!==timesRequest)return;$('lesson-times').replaceChildren();if(!data.slots.length)$('lesson-times').textContent='No lesson times are available this week.';for(const slot of data.slots){const button=document.createElement('button');button.textContent=format.format(new Date(slot.start));button.onclick=()=>{selected=slot;for(const el of $('lesson-times').children)el.setAttribute('aria-pressed',String(el===button));render();};button.setAttribute('aria-pressed','false');$('lesson-times').append(button);}}catch(e){if(request===timesRequest)$('lesson-times').textContent=e.message;}}
-root.addEventListener('click',e=>{const s=e.target.closest('[data-subject]'),o=e.target.closest('[data-offer]');if(s){subject=s.dataset.subject;render();}if(o&&!o.disabled){offer=o.dataset.offer;loadTimes();}});
+async function loadTimes() {
+  const request = ++timesRequest;
+  selected = null;
+  calendar = null;
+  calendarMessage = config?.ready ? 'Checking individual availability…' : '';
+  render();
+  if (!config?.ready) return;
+  try {
+    const result = await api('calendar&start=' + encodeURIComponent(dayAt(0).toISOString()) + '&offer=' + $('lesson-offer').value);
+    if (request !== timesRequest) return;
+    calendar = result;
+    calendarMessage = '';
+  } catch (error) {
+    if (request !== timesRequest) return;
+    calendarMessage = error.message;
+  }
+  render();
+}
+$('lesson-offer').onchange = () => { offer = $('lesson-offer').value; loadTimes(); };
+root.addEventListener('click', event => {
+  const language = event.target.closest('[data-subject]');
+  const pack = event.target.closest('[data-pack]');
+  if (language) { subject = language.dataset.subject; render(); }
+  if (pack) {
+    offer = pack.dataset.pack;
+    selected = null;
+    render();
+    $('pay-button').focus();
+  }
+});
 $('previous-week').onclick=()=>{week--;loadTimes();};$('next-week').onclick=()=>{week++;loadTimes();};
 async function purchase(useCredit) {
   if (!user) {
