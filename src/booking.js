@@ -18,9 +18,12 @@ async function api(action, body) {
   const needsSession = ['account', 'checkout', 'redeem', 'group-book'].includes(action);
   if (needsSession) {
     if (!user) throw requireSignIn();
-    const token = await auth.token();
-    if (token.error || !token.data?.token) throw requireSignIn();
-    headers['X-Booking-Authorization'] = 'Bearer ' + token.data.token;
+    const session = await auth.getSession();
+    const sessionToken = session.data?.session?.token;
+    const signedToken = /^[\w-]+\.[\w-]+\.[\w-]+$/.test(sessionToken ?? '') ? sessionToken : undefined;
+    const token = signedToken ?? (await auth.token()).data?.token;
+    if (!token) throw requireSignIn();
+    headers['X-Booking-Authorization'] = 'Bearer ' + token;
   }
   if (body) headers['Content-Type'] = 'application/json';
   const r = await fetch('/api/booking?action=' + action, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
