@@ -20,21 +20,42 @@ async function showGroups() {
 }
 
 $('group-zone').textContent = `Start times use your device time zone (${groupFormat.resolvedOptions().timeZone}).`;
+function updateGroupMode() {
+  const repeats = $('group-mode').value === 'weekdays';
+  $('group-repeat').hidden = !repeats;
+  $('group-single').hidden = repeats;
+  $('group-start').required = !repeats;
+  $('group-monday').required = repeats;
+  $('group-weeks').required = repeats;
+}
+$('group-mode').onchange = updateGroupMode;
+updateGroupMode();
+
 $('group-form').onsubmit = async event => {
   event.preventDefault();
   const button = event.submitter;
   button.disabled = true;
   try {
-    await api('admin-group', {
+    const mode = $('group-mode').value;
+    const timing = mode === 'weekdays'
+      ? { firstMonday: $('group-monday').value, weeks: Number($('group-weeks').value) }
+      : { start: new Date($('group-start').value).toISOString() };
+    const result = await api('admin-group', {
+      mode,
+      ...timing,
       subject: $('group-subject').value,
-      start: new Date($('group-start').value).toISOString(),
       minutes: Number($('group-minutes').value),
       capacity: Number($('group-capacity').value),
       meetingUrl: $('group-meeting').value
     });
-    $('group-form').reset();
+    $('group-skipped').replaceChildren(...result.skipped.map(slot => {
+      const item = document.createElement('li');
+      item.textContent = `${slot.label} · ${groupFormat.format(new Date(slot.start))}`;
+      return item;
+    }));
+    $('group-status').textContent = `${result.scheduled} ${result.scheduled === 1 ? 'class' : 'classes'} scheduled.` +
+      (result.skipped.length ? ` ${result.skipped.length} skipped because of conflicts or existing classes.` : '');
     await showGroups();
-    $('group-status').textContent = 'Group class scheduled.';
   } catch (error) {
     $('group-status').textContent = error.message;
   } finally {
