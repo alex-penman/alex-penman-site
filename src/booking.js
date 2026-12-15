@@ -2,6 +2,7 @@ import { createAuthClient } from '@neon/auth';
 import { AUTH_URL, OFFERS, OWNER_EMAIL } from '../lib/config.js';
 const auth = createAuthClient(AUTH_URL);
 const root = document.getElementById('booking');
+const teacherSignIn = new URLSearchParams(location.search).get('teacher') === 'signin';
 const $ = id => document.getElementById(id);
 let user = null, details = null, config = null, offer = 'intro', subject = 'english', selected = null, week = 0, busy = false;
 const format = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -78,6 +79,10 @@ $('signin-form').onsubmit=async e=>{
     if(result.error)throw new Error(result.error.message);
     const session=await auth.getSession();user=session.data?.user;
     if(user&&!user.emailVerified){const sent=await auth.emailOtp.sendVerificationOtp({email:user.email,type:'email-verification'});if(sent.error)throw new Error(sent.error.message);authView('verify');$('auth-error').textContent='Check your inbox for the verification code.';return;}
+    if (teacherSignIn && user?.emailVerified && user.email.toLowerCase() === OWNER_EMAIL) {
+      location.assign('/admin.html');
+      return;
+    }
     $('signin-dialog').close();await loadAccount();
   }catch(error){$('auth-error').textContent=error.message;}finally{$('auth-submit').disabled=false;}
 };
@@ -104,7 +109,7 @@ function render(){
   document.querySelectorAll('[data-subject]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.subject===subject)));
   document.querySelectorAll('[data-offer]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.offer===offer));b.disabled=b.dataset.offer==='intro'&&details?.introUsed;});
   const ready = config?.ready === true;
-  $('account-button').hidden = !ready;
+  $('account-button').hidden = !ready && !teacherSignIn;
   individualOptions.hidden = !ready;
   individualOptions.textContent = pack ? 'Continue with pack' : 'See available times';
   $('individual-unavailable').hidden = ready;
@@ -132,9 +137,14 @@ $('pay-button').onclick=()=>purchase(false);$('redeem-credit').onclick=()=>purch
 $('timezone').textContent='Times shown in '+Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ');
 try{config=await api('config');}catch{config={ready:false,tax:false};}
 render();
-if (config.ready) {
+if (config.ready || teacherSignIn) {
   try { const session = await auth.getSession(); user = session.data?.user || null; } catch {}
 }
-await loadAccount();await loadTimes();
+if (teacherSignIn && user?.emailVerified && user.email.toLowerCase() === OWNER_EMAIL) {
+  location.assign('/admin.html');
+} else {
+  await loadAccount();
+  await loadTimes();
+}
 if(paymentReceived && config.ready){say('Checking your payment. Your credits or lesson will appear after confirmation.');let checks=0;const timer=setInterval(async()=>{await loadAccount();if(++checks>=12){clearInterval(timer);say('Check your lessons and credits above. If confirmation is still pending, contact Alex.');}},5000);}
 if(user?.email?.toLowerCase()===OWNER_EMAIL){const link=document.createElement('a');link.href='/admin.html';link.textContent='Teacher settings';root.append(link);}
