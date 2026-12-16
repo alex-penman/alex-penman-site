@@ -36,12 +36,20 @@ const paymentReceived = new URLSearchParams(location.search).get('payment') === 
 root.innerHTML = `
 <div class="booking-head"><h2>Book a class</h2><button id="account-button" type="button" hidden>Sign in</button></div>
 <div id="account-summary" class="account-summary" hidden></div>
-<div class="calendar-toolbar"><p class="booking-note">Individual lesson · 60 minutes · US$20</p><p class="booking-note">Groups · First lesson free, then US$10</p></div>
+<div class="calendar-toolbar"><p><strong>Group lessons</strong> · First lesson free, then US$10</p><p><strong>One-to-one</strong> · 60 min · US$20</p></div>
 <p id="individual-unavailable" class="booking-note" role="status">Checking availability…</p>
 <section id="schedule-panel" hidden aria-labelledby="calendar-title">
-<div class="schedule-heading"><div><h3 id="calendar-title">Weekly calendar</h3><p class="booking-note" id="timezone"></p></div><div><button id="previous-week" aria-label="Previous week">‹</button> <button id="next-week" aria-label="Next week">›</button></div></div>
-<ul class="cal-key"><li class="cal-open">Individual available</li><li class="cal-group">Group seats open</li><li class="cal-full">Group full</li></ul>
-<div class="calendar-scroll" tabindex="0" aria-label="Weekly booking calendar"><table id="weekly-calendar" class="weekly-calendar" aria-labelledby="calendar-title"></table></div>
+<div class="calendar-navigation">
+  <div class="calendar-week">
+    <button id="previous-week" aria-label="Previous week">‹</button>
+    <h3 id="calendar-title">Weekly calendar</h3>
+    <button id="next-week" aria-label="Next week">›</button>
+  </div>
+  <p class="booking-note" id="timezone"></p>
+</div>
+<div class="calendar-scroll" tabindex="0" aria-label="Weekly booking calendar">
+  <div id="weekly-calendar" class="weekly-calendar"></div>
+</div>
 <p class="booking-note" id="calendar-status" role="status"></p></section>
 <div id="individual-booking"><div class="booking-checkout" id="booking-checkout" hidden><div><strong id="selection-summary"></strong><p class="booking-note" id="tax-note"></p></div><div class="checkout-buttons"><button id="redeem-credit" hidden>Use 1 credit</button><button id="pay-button" class="primary">Sign in to book</button></div></div>
 </div>
@@ -130,42 +138,35 @@ function render(){
     }
   }
 }
-function calendarEntry(entry, when) {
-  const group = entry.kind === 'group' || entry.kind === 'full';
-  const blocked = entry.kind === 'blocked';
-  const row = document.createElement(blocked || entry.kind === 'full' ? 'span' : 'button');
-  row.className = 'calendar-entry cal-' + entry.kind;
-  if (blocked) {
-    row.setAttribute('role', 'img');
-    row.setAttribute('aria-label', 'Unavailable · ' + when);
-    return row;
-  }
-  if (!group) {
-    row.textContent = entry.exactTime ? entry.exactTime + ' · Individual' : 'Individual';
-    row.setAttribute('aria-label', 'Individual · ' + when);
-    row.setAttribute('aria-pressed', String(selected?.start === entry.start));
-    row.disabled = busy || !config?.ready;
-    row.onclick = () => {
+function calendarEntry(entry, day) {
+  const group = entry.kind === 'group';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'calendar-entry ' + (group ? 'cal-group' : 'cal-open');
+  const time = timeOnly.format(new Date(entry.start));
+  const clock = document.createElement('strong');
+  clock.textContent = time;
+  const text = document.createElement('span');
+  const free = details?.groupTrialUsed === false;
+  const seats = group ? entry.remaining + (entry.remaining === 1 ? ' seat' : ' seats') : '';
+  text.textContent = group ? 'Group · ' + seats : 'Book';
+  button.append(clock, text);
+  button.disabled = busy || !config?.ready || (group && !!user && !details);
+  if (group) {
+    const price = user && details ? (free ? ' · Free' : ' · US$10') : '';
+    button.setAttribute('aria-label', 'Group · ' + seats + ' left · ' + day + ' ' + time + price);
+    button.onclick = () => bookGroup(entry.id, free);
+  } else {
+    button.setAttribute('aria-label', 'Book one-to-one lesson · ' + day + ' ' + time);
+    button.setAttribute('aria-pressed', String(selected?.start === entry.start));
+    button.onclick = () => {
       offer = 'single';
       selected = entry;
       render();
       $('pay-button').focus();
     };
-    return row;
   }
-
-  const booked = details?.groupBookings?.some(booking => booking.id === entry.id);
-  const free = details?.groupTrialUsed === false;
-  const status = booked ? 'Booked' : entry.kind === 'full' ? 'Full' :
-    entry.remaining + (entry.remaining === 1 ? ' seat left' : ' seats left');
-  const price = !booked && entry.kind !== 'full' && user && details ? (free ? ' · Free' : ' · US$10') : '';
-  row.textContent = (entry.exactTime ? entry.exactTime + ' · ' : '') + 'Group · ' + status + price;
-  if (entry.kind === 'group') {
-    row.setAttribute('aria-label', row.textContent + ' · ' + when);
-    row.disabled = !config?.ready || !!booked || busy || (!!user && !details);
-    row.onclick = () => bookGroup(entry.id, free);
-  }
-  return row;
+  return button;
 }
 
 function renderCalendar() {
@@ -176,52 +177,30 @@ function renderCalendar() {
   grid.replaceChildren();
   if (config?.ready === false) return;
 
-  const heading = grid.createTHead().insertRow();
-  for (const label of ['Time', ...days.slice(0, 7).map(day => dayOnly.format(day))]) {
-    const cell = document.createElement('th');
-    cell.scope = 'col';
-    cell.textContent = label;
-    heading.append(cell);
-  }
-
+  const bookedGroups = new Set((details?.groupBookings ?? []).map(booking => booking.id));
   const entries = [
     ...(calendar?.slots ?? []).map(slot => ({ ...slot, kind: 'open' })),
-    ...(calendar?.blocked ?? []).map(slot => ({ ...slot, kind: 'blocked' })),
-    ...(groups ?? [])
-      .map(group => ({ ...group, start: group.starts_at, kind: group.remaining > 0 ? 'group' : 'full' }))
-  ];
-  const rows = new Map();
-  for (const entry of entries) {
-    const date = new Date(entry.start);
-    const day = days.findIndex((start, index) => +date >= start && +date < days[index + 1]);
-    if (day < 0) continue;
-    const offset = date.getMinutes() % 30;
-    const minute = date.getHours() * 60 + date.getMinutes() - offset;
-    const rowTime = new Date(date);
-    rowTime.setMinutes(date.getMinutes() - offset);
-    if (!rows.has(minute)) rows.set(minute, { time: timeOnly.format(rowTime), columns: Array.from({ length: 7 }, () => []) });
-    rows.get(minute).columns[day].push({ ...entry, exactTime: offset ? timeOnly.format(date) : '' });
-  }
+    ...(groups ?? []).filter(group => group.remaining > 0 && !bookedGroups.has(group.id))
+      .map(group => ({ ...group, start: group.starts_at, kind: 'group' }))
+  ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
-  const body = grid.createTBody();
-  for (const [, { time, columns }] of [...rows].sort(([a], [b]) => a - b)) {
-    const line = body.insertRow();
-    const label = document.createElement('th');
-    label.scope = 'row';
-    label.textContent = time;
-    line.append(label);
-    for (const [day, items] of columns.entries()) {
-      const cell = line.insertCell();
-      const group = items.some(item => item.kind === 'group' || item.kind === 'full');
-      if (group) cell.className = 'group-time';
-      for (const item of items) {
-        if (item.kind === 'blocked' && group) continue;
-        cell.append(calendarEntry(item, dayOnly.format(days[day]) + ' ' + (item.exactTime || time)));
-      }
+  let hasOpenings = false;
+  for (let index = 0; index < 7; index += 1) {
+    const column = document.createElement('section');
+    const day = dayOnly.format(days[index]);
+    const title = document.createElement('h4');
+    title.textContent = day;
+    column.append(title);
+    for (const entry of entries) {
+      const start = Date.parse(entry.start);
+      if (start < days[index] || start >= days[index + 1]) continue;
+      column.append(calendarEntry(entry, day));
+      hasOpenings = true;
     }
+    grid.append(column);
   }
-  if (!rows.size && calendar && groups && !calendarMessage) {
-    $('calendar-status').textContent = 'No classes or individual openings this week.';
+  if (!hasOpenings && calendar && groups && !calendarMessage) {
+    $('calendar-status').textContent = 'No bookable times this week.';
   }
 }
 
@@ -277,7 +256,7 @@ async function loadTimes() {
   render();
   if (config?.ready === false) return;
   try {
-    const result = await api('calendar&start=' + encodeURIComponent(dayAt(0).toISOString()));
+    const result = await api('availability&start=' + encodeURIComponent(dayAt(0).toISOString()));
     if (request !== timesRequest) return;
     calendar = result;
     calendarMessage = '';
