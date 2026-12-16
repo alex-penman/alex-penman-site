@@ -45,7 +45,7 @@ root.innerHTML = `
 <section id="schedule-panel" hidden aria-labelledby="calendar-title">
 <div class="schedule-heading"><div><h3 id="calendar-title">Weekly calendar</h3><p class="booking-note" id="timezone"></p></div><div><button id="previous-week" aria-label="Previous week">‹</button> <button id="next-week" aria-label="Next week">›</button></div></div>
 <ul class="cal-key"><li class="cal-open">Individual available</li><li class="cal-blocked">Individual blocked</li><li class="cal-group">Group seats open</li><li class="cal-full">Group full</li></ul>
-<div class="calendar-scroll" tabindex="0" aria-label="Weekly booking calendar"><div id="weekly-calendar" class="weekly-calendar"></div></div>
+<div class="calendar-scroll" tabindex="0" aria-label="Weekly booking calendar"><table id="weekly-calendar" class="weekly-calendar" aria-labelledby="calendar-title"></table></div>
 <p class="booking-note" id="calendar-status" role="status"></p></section>
 <div id="individual-booking"><div class="booking-checkout" id="booking-checkout" hidden><div><strong id="selection-summary"></strong><p class="booking-note" id="tax-note"></p></div><div class="checkout-buttons"><button id="redeem-credit" hidden>Use 1 credit</button><button id="pay-button" class="primary">Sign in to book</button></div></div>
 </div>
@@ -142,70 +142,94 @@ function render(){
     }
   }
 }
+function calendarEntry(entry, when) {
+  const group = entry.kind === 'group' || entry.kind === 'full';
+  const blocked = entry.kind === 'blocked';
+  const row = document.createElement(blocked || entry.kind === 'full' ? 'span' : 'button');
+  row.className = 'calendar-entry cal-' + entry.kind;
+  if (blocked) {
+    row.textContent = 'Blocked';
+    return row;
+  }
+  if (!group) {
+    row.textContent = 'Individual';
+    row.setAttribute('aria-label', 'Individual · ' + when);
+    row.setAttribute('aria-pressed', String(selected?.start === entry.start));
+    row.disabled = busy || !config?.ready;
+    row.onclick = () => {
+      offer = $('lesson-offer').value;
+      selected = entry;
+      render();
+      $('pay-button').focus();
+    };
+    return row;
+  }
+
+  const booked = details?.groupBookings?.some(booking => booking.id === entry.id);
+  const free = details?.groupTrialUsed === false;
+  const status = booked ? 'Booked' : entry.kind === 'full' ? 'Full' :
+    entry.remaining + (entry.remaining === 1 ? ' seat left' : ' seats left');
+  const price = !booked && entry.kind !== 'full' && user && details ? (free ? ' · Free' : ' · US$10') : '';
+  row.textContent = 'Group · ' + status + price;
+  if (entry.kind === 'group') {
+    row.setAttribute('aria-label', row.textContent + ' · ' + when);
+    row.disabled = !config?.ready || !!booked || busy || (!!user && !details);
+    row.onclick = () => bookGroup(entry.id, free);
+  }
+  return row;
+}
+
 function renderCalendar() {
   const grid = $('weekly-calendar');
-  grid.replaceChildren();
-  $('calendar-title').textContent = dayOnly.format(dayAt(0)) + ' – ' + dayOnly.format(dayAt(6));
+  const days = Array.from({ length: 8 }, (_, index) => +dayAt(index));
+  $('calendar-title').textContent = dayOnly.format(days[0]) + ' – ' + dayOnly.format(days[6]);
   $('calendar-status').textContent = calendarMessage;
+  grid.replaceChildren();
   if (config?.ready === false) return;
+
+  const heading = grid.createTHead().insertRow();
+  for (const label of ['Time', ...days.slice(0, 7).map(day => dayOnly.format(day))]) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = label;
+    heading.append(cell);
+  }
+
   const entries = [
     ...(calendar?.slots ?? []).map(slot => ({ ...slot, kind: 'open' })),
     ...(calendar?.blocked ?? []).map(slot => ({ ...slot, kind: 'blocked' })),
     ...(groups ?? []).filter(group => group.subject === subject)
       .map(group => ({ ...group, start: group.starts_at, kind: group.remaining > 0 ? 'group' : 'full' }))
-  ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  ];
+  const rows = new Map();
+  for (const entry of entries) {
+    const date = new Date(entry.start);
+    const day = days.findIndex((start, index) => +date >= start && +date < days[index + 1]);
+    if (day < 0) continue;
+    const minute = date.getHours() * 60 + date.getMinutes();
+    if (!rows.has(minute)) rows.set(minute, { time: timeOnly.format(date), columns: Array.from({ length: 7 }, () => []) });
+    rows.get(minute).columns[day].push(entry);
+  }
 
-  for (let index = 0; index < 7; index++) {
-    const from = dayAt(index), to = dayAt(index + 1);
-    const column = document.createElement('section');
-    const title = document.createElement('h4');
-    title.textContent = dayOnly.format(from);
-    column.append(title);
-    const daily = entries.filter(entry => Date.parse(entry.start) >= +from && Date.parse(entry.start) < +to);
-    for (let item = 0; item < daily.length; item++) {
-      const entry = daily[item];
-      const time = timeOnly.format(new Date(entry.start));
-      const row = document.createElement(entry.kind === 'blocked' || entry.kind === 'full' ? 'div' : 'button');
-      row.className = 'calendar-entry cal-' + entry.kind;
-      if (entry.kind === 'blocked') {
-        let last = entry;
-        while (daily[item + 1]?.kind === 'blocked' && Date.parse(daily[item + 1].start) - Date.parse(last.start) === 900000) {
-          last = daily[++item];
-        }
-        row.textContent = time + (last === entry ? '' : '–' + timeOnly.format(new Date(last.start))) + ' · Blocked';
-      } else if (entry.kind === 'open') {
-        row.textContent = time + ' · Individual';
-        row.setAttribute('aria-pressed', String(selected?.start === entry.start));
-        row.disabled = busy || !config?.ready;
-        row.onclick = () => {
-          offer = $('lesson-offer').value;
-          selected = entry;
-          render();
-          $('pay-button').focus();
-        };
-      } else {
-        const booked = details?.groupBookings?.some(booking => booking.id === entry.id);
-        const free = details?.groupTrialUsed === false;
-        row.textContent = time + ' · Group';
-        const status = document.createElement('small');
-        status.textContent = booked ? 'Booked' : entry.kind === 'full' ? 'Full' :
-          entry.remaining + (entry.remaining === 1 ? ' seat left' : ' seats left') +
-          (user && details ? (free ? ' · Free' : ' · US$10') : '');
-        row.append(status);
-        if (entry.kind === 'group') {
-          row.disabled = !config?.ready || !!booked || busy || (!!user && !details);
-          row.onclick = () => bookGroup(entry.id, free);
-        }
+  const body = grid.createTBody();
+  for (const [, { time, columns }] of [...rows].sort(([a], [b]) => a - b)) {
+    const line = body.insertRow();
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = time;
+    line.append(label);
+    for (const [day, items] of columns.entries()) {
+      const cell = line.insertCell();
+      const group = items.some(item => item.kind === 'group' || item.kind === 'full');
+      if (group) cell.className = 'group-time';
+      for (const item of items) {
+        if (item.kind === 'blocked' && group) continue;
+        cell.append(calendarEntry(item, dayOnly.format(days[day]) + ' ' + time));
       }
-      column.append(row);
     }
-    if (!daily.length) {
-      const empty = document.createElement('p');
-      empty.className = 'booking-note';
-      empty.textContent = calendar && groups ? 'No times' : '—';
-      column.append(empty);
-    }
-    grid.append(column);
+  }
+  if (!rows.size && calendar && groups && !calendarMessage) {
+    $('calendar-status').textContent = 'No classes or individual openings this week.';
   }
 }
 
