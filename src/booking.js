@@ -153,7 +153,7 @@ function calendarEntry(entry, when) {
     return row;
   }
   if (!group) {
-    row.textContent = 'Individual';
+    row.textContent = entry.exactTime ? entry.exactTime + ' · Individual' : 'Individual';
     row.setAttribute('aria-label', 'Individual · ' + when);
     row.setAttribute('aria-pressed', String(selected?.start === entry.start));
     row.disabled = busy || !config?.ready;
@@ -171,7 +171,7 @@ function calendarEntry(entry, when) {
   const status = booked ? 'Booked' : entry.kind === 'full' ? 'Full' :
     entry.remaining + (entry.remaining === 1 ? ' seat left' : ' seats left');
   const price = !booked && entry.kind !== 'full' && user && details ? (free ? ' · Free' : ' · US$10') : '';
-  row.textContent = 'Group · ' + status + price;
+  row.textContent = (entry.exactTime ? entry.exactTime + ' · ' : '') + 'Group · ' + status + price;
   if (entry.kind === 'group') {
     row.setAttribute('aria-label', row.textContent + ' · ' + when);
     row.disabled = !config?.ready || !!booked || busy || (!!user && !details);
@@ -207,9 +207,12 @@ function renderCalendar() {
     const date = new Date(entry.start);
     const day = days.findIndex((start, index) => +date >= start && +date < days[index + 1]);
     if (day < 0) continue;
-    const minute = date.getHours() * 60 + date.getMinutes();
-    if (!rows.has(minute)) rows.set(minute, { time: timeOnly.format(date), columns: Array.from({ length: 7 }, () => []) });
-    rows.get(minute).columns[day].push(entry);
+    const offset = date.getMinutes() % 30;
+    const minute = date.getHours() * 60 + date.getMinutes() - offset;
+    const rowTime = new Date(date);
+    rowTime.setMinutes(date.getMinutes() - offset);
+    if (!rows.has(minute)) rows.set(minute, { time: timeOnly.format(rowTime), columns: Array.from({ length: 7 }, () => []) });
+    rows.get(minute).columns[day].push({ ...entry, exactTime: offset ? timeOnly.format(date) : '' });
   }
 
   const body = grid.createTBody();
@@ -225,7 +228,7 @@ function renderCalendar() {
       if (group) cell.className = 'group-time';
       for (const item of items) {
         if (item.kind === 'blocked' && group) continue;
-        cell.append(calendarEntry(item, dayOnly.format(days[day]) + ' ' + time));
+        cell.append(calendarEntry(item, dayOnly.format(days[day]) + ' ' + (item.exactTime || time)));
       }
     }
   }
