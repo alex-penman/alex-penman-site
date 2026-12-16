@@ -107,14 +107,43 @@ function dayAt(index) {
   return day;
 }
 
+const headerPhoto = $('header-photo');
+headerPhoto.addEventListener('error', () => { headerPhoto.hidden = true; });
+headerPhoto.addEventListener('load', () => { headerPhoto.hidden = false; });
+
+function renderHeaderAccount() {
+  $('header-guest').hidden = Boolean(user);
+  const profile = $('header-profile');
+  profile.hidden = !user;
+
+  const name = user?.name?.trim();
+  profile.setAttribute('aria-label', name ? 'Account for ' + name : 'My account');
+  const words = (name || user?.email?.split('@')[0] || '?').split(/\s+/);
+  const first = Array.from(words[0])[0];
+  const last = words.length > 1 ? Array.from(words.at(-1))[0] : '';
+  $('header-initials').textContent = (first + last).toLocaleUpperCase();
+
+  let photo = null;
+  if (user?.image) {
+    try {
+      const url = new URL(user.image, location.origin);
+      if (url.protocol === 'https:' || url.origin === location.origin) photo = url.href;
+    } catch {
+      // An invalid profile URL leaves the initials visible.
+    }
+  }
+  if (headerPhoto.getAttribute('src') === photo) return;
+  headerPhoto.hidden = true;
+  if (photo) headerPhoto.src = photo;
+  else headerPhoto.removeAttribute('src');
+}
+
 function render(){
   const o=OFFERS[offer],pack=o.credits>0;
   $('account-button').textContent=user?'Sign out':'Sign in';
   $('account-summary').hidden=!user;$('account-summary').textContent=user?`${user.name||user.email} · ${details?.credits??'—'} lesson credits`:'';
   const ready = config?.ready === true;
-  $('header-guest').hidden = Boolean(user);
-  $('header-profile').hidden = !user;
-  $('header-profile').textContent = user ? user.name?.trim() || 'My account' : '';
+  renderHeaderAccount();
   $('account-button').hidden = !ready && !teacherSignIn && !user;
   $('individual-unavailable').hidden = ready;
   $('individual-unavailable').textContent = config ? 'Online booking opens soon.' : 'Checking availability…';

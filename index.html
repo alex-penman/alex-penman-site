@@ -48,8 +48,10 @@
           <button type="button" id="header-signin" class="header-account-action">Sign in</button>
           <button type="button" id="header-signup" class="header-account-action">Sign up</button>
         </div>
-        <a id="header-profile" class="header-account-action header-profile" href="#account-summary" hidden></a>
-        <a class="button button-dark header-book" href="#availability" data-copy="book">Book a lesson</a>
+        <a id="header-profile" class="header-profile" href="#account-summary" aria-label="My account" hidden>
+          <span id="header-initials" aria-hidden="true"></span>
+          <img id="header-photo" alt="" width="36" height="36" referrerpolicy="no-referrer" hidden>
+        </a>
       </div>
     </div>
   </header>
