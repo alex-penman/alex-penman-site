@@ -44,7 +44,7 @@ root.innerHTML = `
 <p id="individual-unavailable" class="booking-note" role="status">Checking availability…</p>
 <section id="schedule-panel" hidden aria-labelledby="calendar-title">
 <div class="schedule-heading"><div><h3 id="calendar-title">Weekly calendar</h3><p class="booking-note" id="timezone"></p></div><div><button id="previous-week" aria-label="Previous week">‹</button> <button id="next-week" aria-label="Next week">›</button></div></div>
-<ul class="cal-key"><li class="cal-open">Individual available</li><li class="cal-blocked">Individual blocked</li><li class="cal-group">Group seats open</li><li class="cal-full">Group full</li></ul>
+<ul class="cal-key"><li class="cal-open">Individual available</li><li class="cal-group">Group seats open</li><li class="cal-full">Group full</li></ul>
 <div class="calendar-scroll" tabindex="0" aria-label="Weekly booking calendar"><table id="weekly-calendar" class="weekly-calendar" aria-labelledby="calendar-title"></table></div>
 <p class="booking-note" id="calendar-status" role="status"></p></section>
 <div id="individual-booking"><div class="booking-checkout" id="booking-checkout" hidden><div><strong id="selection-summary"></strong><p class="booking-note" id="tax-note"></p></div><div class="checkout-buttons"><button id="redeem-credit" hidden>Use 1 credit</button><button id="pay-button" class="primary">Sign in to book</button></div></div>
@@ -148,7 +148,8 @@ function calendarEntry(entry, when) {
   const row = document.createElement(blocked || entry.kind === 'full' ? 'span' : 'button');
   row.className = 'calendar-entry cal-' + entry.kind;
   if (blocked) {
-    row.textContent = 'Blocked';
+    row.setAttribute('role', 'img');
+    row.setAttribute('aria-label', 'Unavailable · ' + when);
     return row;
   }
   if (!group) {
