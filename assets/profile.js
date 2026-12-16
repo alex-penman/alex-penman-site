@@ -1,0 +1,86 @@
+import { translations } from './profile-copy.js';
+
+const languageSelect = document.getElementById('site-language');
+const supported = Array.from(languageSelect.options, option => option.value);
+const textNodes = Array.from(document.querySelectorAll('[data-copy]'), element => ({
+  element,
+  key: element.dataset.copy,
+  english: element.textContent
+}));
+const labelNodes = Array.from(document.querySelectorAll('[data-copy-label]'), element => ({
+  element,
+  key: element.dataset.copyLabel,
+  english: element.getAttribute('aria-label')
+}));
+const englishTitle = document.title;
+
+function initialLanguage() {
+  let saved;
+  try {
+    saved = localStorage.getItem('teacherAlexLanguage');
+  } catch {
+    // Language selection still works when browser storage is unavailable.
+  }
+  if (supported.includes(saved)) return saved;
+  for (const preferred of navigator.languages || [navigator.language]) {
+    const language = preferred?.toLowerCase().split('-')[0];
+    const match = supported.find(code => code.toLowerCase().split('-')[0] === language);
+    if (match) return match;
+  }
+  return 'en';
+}
+
+function setLanguage(language) {
+  const copy = translations[language];
+  document.documentElement.lang = language;
+  document.title = copy ? 'Alex Penman | ' + copy.lessonType : englishTitle;
+  languageSelect.value = language;
+  for (const { element, key, english } of textNodes) {
+    element.textContent = copy?.[key] ?? english;
+  }
+  for (const { element, key, english } of labelNodes) {
+    element.setAttribute('aria-label', copy?.[key] ?? english);
+  }
+}
+
+setLanguage(initialLanguage());
+languageSelect.addEventListener('change', () => {
+  setLanguage(languageSelect.value);
+  try {
+    localStorage.setItem('teacherAlexLanguage', languageSelect.value);
+  } catch {
+    // The selected language stays active for the current page.
+  }
+});
+
+const sectionLinks = Array.from(document.querySelectorAll('.section-nav a'));
+const sections = sectionLinks.map(link => document.getElementById(link.hash.slice(1)));
+let activeSection = 0;
+let updateFrame;
+
+function updateSection() {
+  updateFrame = undefined;
+  const offset = parseFloat(getComputedStyle(sections[0]).scrollMarginTop) + 28;
+  let sectionIndex = 0;
+  for (const [index, section] of sections.entries()) {
+    if (section.getBoundingClientRect().top <= offset) sectionIndex = index;
+  }
+
+  const atPageEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+  if (atPageEnd && window.scrollY > 0) sectionIndex = sections.length - 1;
+  if (sectionIndex === activeSection) return;
+
+  sectionLinks[activeSection].removeAttribute('aria-current');
+  sectionLinks[sectionIndex].setAttribute('aria-current', 'location');
+  activeSection = sectionIndex;
+}
+
+function queueSectionUpdate() {
+  if (updateFrame === undefined) updateFrame = requestAnimationFrame(updateSection);
+}
+
+window.addEventListener('scroll', queueSectionUpdate, { passive: true });
+window.addEventListener('resize', queueSectionUpdate);
+window.addEventListener('hashchange', queueSectionUpdate);
+window.addEventListener('load', queueSectionUpdate);
+queueSectionUpdate();

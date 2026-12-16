@@ -34,9 +34,14 @@ async function api(action, body) {
 }
 const paymentReceived = new URLSearchParams(location.search).get('payment') === 'received';
 root.innerHTML = `
-<div class="booking-head"><h2>Book a class</h2><button id="account-button" type="button" hidden>Sign in</button></div>
+<div class="booking-head">
+  <div class="calendar-toolbar">
+    <p><strong>One-to-one</strong> · 60 min · US$20</p>
+    <p class="group-rate"><strong>Group lessons</strong> · First lesson free, then US$10</p>
+  </div>
+  <button id="account-button" type="button" hidden>Sign in</button>
+</div>
 <div id="account-summary" class="account-summary" hidden></div>
-<div class="calendar-toolbar"><p><strong>Group lessons</strong> · First lesson free, then US$10</p><p><strong>One-to-one</strong> · 60 min · US$20</p></div>
 <p id="individual-unavailable" class="booking-note" role="status">Checking availability…</p>
 <section id="schedule-panel" hidden aria-labelledby="calendar-title">
 <div class="calendar-navigation">
