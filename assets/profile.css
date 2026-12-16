@@ -80,7 +80,11 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   background: var(--paper);
 }
 
-.header-inner, .header-actions, .site-brand {
+.header-inner, .header-actions { display: flex; align-items: center; }
+.header-inner { justify-content: space-between; gap: 12px; min-height: calc(var(--header-height) - 1px); }
+.header-actions { gap: 18px; }
+
+.site-brand {
   color: var(--accent-dark);
   font: 400 clamp(25px, 3.2vw, 45px)/1 var(--serif);
   letter-spacing: -0.025em;
