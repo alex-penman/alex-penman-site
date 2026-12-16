@@ -82,3 +82,22 @@ window.addEventListener('resize', queueSectionUpdate);
 window.addEventListener('hashchange', queueSectionUpdate);
 window.addEventListener('load', queueSectionUpdate);
 queueSectionUpdate();
+
+const introVideo = document.querySelector('.intro-video video');
+const introPlay = document.querySelector('.intro-play');
+
+function hideIntroPlay() {
+  if (document.activeElement === introPlay) introVideo.focus({ preventScroll: true });
+  introPlay.hidden = true;
+}
+
+introPlay.hidden = false;
+introPlay.addEventListener('click', async () => {
+  try {
+    await introVideo.play();
+  } catch {
+    // Leave the native media controls available if playback fails.
+    hideIntroPlay();
+  }
+});
+introVideo.addEventListener('playing', hideIntroPlay, { once: true });
