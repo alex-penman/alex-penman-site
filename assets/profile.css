@@ -80,9 +80,29 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   background: var(--paper);
 }
 
-.header-inner, .header-actions { display: flex; align-items: center; }
+.header-inner, .header-brand, .header-actions { display: flex; align-items: center; }
 .header-inner { justify-content: space-between; gap: 12px; min-height: calc(var(--header-height) - 1px); }
 .header-actions { gap: 18px; }
+.header-brand { gap: 12px; min-width: 0; }
+.header-guest { display: flex; gap: 4px; }
+.header-guest[hidden], .header-profile[hidden] { display: none; }
+.header-account-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--accent-dark);
+  font: 650 14px/1.2 var(--sans);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.header-account-action:hover { background: var(--rail); }
+.header-profile { display: block; max-width: min(26vw, 220px); overflow: hidden; text-overflow: ellipsis; align-content: center; }
+#account-summary { scroll-margin-top: var(--section-offset); }
 
 .site-brand {
   color: var(--accent-dark);
@@ -92,7 +112,20 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   white-space: nowrap;
 }
 
-.language-picker { position: relative; color: var(--muted); }
+.language-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 49px;
+  min-height: 44px;
+  padding-left: 5px;
+  flex: 0 0 auto;
+  border-radius: 7px;
+  color: var(--muted);
+}
+.language-picker:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.language-picker:hover { background: var(--rail); }
+#language-flag { font-size: 22px; line-height: 1; }
 .language-picker::after {
   position: absolute;
   top: 50%;
@@ -107,19 +140,12 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
 }
 
 .language-picker select {
-  appearance: none;
-  min-height: 44px;
-  max-width: 126px;
-  padding: 0 1.65rem 0 0.55rem;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--ink);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
   cursor: pointer;
-  font: 600 14px/1.2 var(--sans);
 }
-
-.language-picker select:hover { border-color: var(--line); }
 
 .button {
   display: inline-flex;
@@ -426,9 +452,10 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
 
 @media (max-width: 650px) {
   .header-actions { gap: 4px; }
-  .site-brand { font-size: 27px; }
-  .language-picker select { max-width: 93px; font-size: 13px; }
-  .header-book { padding-inline: 10px; font-size: 12px; }
+  .site-brand { font-size: clamp(19px, 5vw, 27px); }
+  .header-brand { gap: 4px; }
+  .header-account-action { font-size: 12px; padding-inline: 4px; }
+  .header-book { display: none; }
   .section-nav a { font-size: 13px; }
 
   .profile-intro {
@@ -448,11 +475,6 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   .rate-unit { display: block; }
   #booking .calendar-toolbar p { font-size: 13px; }
   #booking .calendar-navigation { gap: 8px; margin-block: 15px; }
-}
-
-@media (max-width: 420px) {
-  .site-brand { font-size: 25px; }
-  .header-book { display: none; }
 }
 
 @media (max-width: 360px) {

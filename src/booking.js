@@ -41,7 +41,7 @@ root.innerHTML = `
   </div>
   <button id="account-button" type="button" hidden>Sign in</button>
 </div>
-<div id="account-summary" class="account-summary" hidden></div>
+<div id="account-summary" class="account-summary" tabindex="-1" hidden></div>
 <p id="individual-unavailable" class="booking-note" role="status">Checking availability…</p>
 <section id="schedule-panel" hidden aria-labelledby="calendar-title">
 <div class="calendar-navigation">
@@ -63,6 +63,13 @@ root.innerHTML = `
 <dialog id="signin-dialog"><form id="signin-form"><button type="button" id="close-signin" class="dialog-close" aria-label="Close sign in">×</button><h2 id="auth-heading">Welcome back</h2><label id="name-label" hidden>Your name<input id="auth-name" autocomplete="name"></label><label>Email<input id="auth-email" type="email" autocomplete="email" required></label><label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label><label id="otp-label" hidden>Verification code<input id="auth-otp" autocomplete="one-time-code" inputmode="numeric"></label><p id="auth-error" role="alert"></p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-toggle">Create an account</button><button type="button" id="forgot-password">Forgot password?</button></form></dialog>`;
 let authMode = 'signin';
 function authView(mode) { authMode=mode; $('name-label').hidden=mode!=='signup'; $('password-label').hidden=['verify','reset'].includes(mode); $('auth-password').required=!['verify','reset'].includes(mode); $('otp-label').hidden=!['verify','resetConfirm'].includes(mode); $('auth-otp').required=['verify','resetConfirm'].includes(mode); $('auth-heading').textContent=({signin:'Welcome back',signup:'Create your account',verify:'Verify your email',reset:'Reset your password',resetConfirm:'Choose a new password'})[mode]; $('auth-submit').textContent=({signin:'Sign in',signup:'Create account',verify:'Verify email',reset:'Send reset code',resetConfirm:'Save new password'})[mode]; $('auth-toggle').textContent=mode==='signup'?'Already have an account?':'Create an account'; $('auth-error').textContent=''; }
+function openAccount(mode) {
+  authView(mode);
+  $('signin-dialog').showModal();
+}
+$('header-signin').onclick = () => openAccount('signin');
+$('header-signup').onclick = () => openAccount('signup');
+
 $('account-button').onclick=async()=>{ if(user){await auth.signOut();user=null;details=null;render();return;}authView('signin');$('signin-dialog').showModal();};
 $('close-signin').onclick=()=>$('signin-dialog').close();
 $('auth-toggle').onclick=()=>authView(authMode==='signup'?'signin':'signup');
@@ -105,7 +112,10 @@ function render(){
   $('account-button').textContent=user?'Sign out':'Sign in';
   $('account-summary').hidden=!user;$('account-summary').textContent=user?`${user.name||user.email} · ${details?.credits??'—'} lesson credits`:'';
   const ready = config?.ready === true;
-  $('account-button').hidden = !ready && !teacherSignIn;
+  $('header-guest').hidden = Boolean(user);
+  $('header-profile').hidden = !user;
+  $('header-profile').textContent = user ? user.name?.trim() || 'My account' : '';
+  $('account-button').hidden = !ready && !teacherSignIn && !user;
   $('individual-unavailable').hidden = ready;
   $('individual-unavailable').textContent = config ? 'Online booking opens soon.' : 'Checking availability…';
   $('schedule-panel').hidden = config?.ready === false;
@@ -316,9 +326,7 @@ $('timezone').textContent='Times shown in '+Intl.DateTimeFormat().resolvedOption
 const calendarLoads = Promise.all([loadTimes(), loadGroups()]);
 try{config=await api('config');}catch{config={ready:false,tax:false};}
 render();
-if (config.ready || teacherSignIn) {
-  try { const session = await auth.getSession(); user = session.data?.user || null; } catch {}
-}
+try { const session = await auth.getSession(); user = session.data?.user || null; } catch {}
 if (teacherSignIn && user?.emailVerified && user.email.toLowerCase() === OWNER_EMAIL) {
   location.assign('/admin.html');
 } else {

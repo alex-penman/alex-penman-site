@@ -1,6 +1,11 @@
 import { translations } from './profile-copy.js';
 
 const languageSelect = document.getElementById('site-language');
+const languageFlag = document.getElementById('language-flag');
+const languageFlags = {
+  en: '🇬🇧', es: '🇪🇸', fr: '🇫🇷', pt: '🇵🇹', it: '🇮🇹', th: '🇹🇭',
+  vi: '🇻🇳', lo: '🇱🇦', 'zh-CN': '🇨🇳', ko: '🇰🇷', ja: '🇯🇵'
+};
 const supported = Array.from(languageSelect.options, option => option.value);
 const textNodes = Array.from(document.querySelectorAll('[data-copy]'), element => ({
   element,
@@ -33,6 +38,7 @@ function setLanguage(language) {
   const copy = translations[language];
   document.documentElement.lang = language;
   languageSelect.value = language;
+  languageFlag.textContent = languageFlags[language];
   for (const { element, key, english } of textNodes) {
     element.textContent = copy?.[key] ?? english;
   }

@@ -21,12 +21,10 @@
   <a class="skip-link" href="#about-alex" data-copy="skip">Skip to content</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="site-brand" href="/" aria-label="Teacher Alex Online">
-        <span>Teacher Alex <em>Online</em></span>
-      </a>
-      <div class="header-actions">
+      <div class="header-brand">
         <label class="language-picker">
           <span class="visually-hidden" data-copy="language">Language</span>
+          <span id="language-flag" aria-hidden="true">🇬🇧</span>
           <select id="site-language">
             <option lang="en" value="en">English</option>
             <option lang="es" value="es">Español</option>
@@ -41,6 +39,16 @@
             <option lang="ja" value="ja">日本語</option>
           </select>
         </label>
+        <a class="site-brand" href="/" aria-label="Teacher Alex Online">
+          <span>Teacher Alex <em>Online</em></span>
+        </a>
+      </div>
+      <div class="header-actions">
+        <div id="header-guest" class="header-guest">
+          <button type="button" id="header-signin" class="header-account-action">Sign in</button>
+          <button type="button" id="header-signup" class="header-account-action">Sign up</button>
+        </div>
+        <a id="header-profile" class="header-account-action header-profile" href="#account-summary" hidden></a>
         <a class="button button-dark header-book" href="#availability" data-copy="book">Book a lesson</a>
       </div>
     </div>
