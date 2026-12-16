@@ -15,9 +15,9 @@ export default async function handler(req, res) {
       throw new AppError('Online booking is being set up. Please check back soon.', 503);
     }
     if (req.method === 'GET' && action === 'calendar') {
-      return res.json(await availability(req.query.start, req.query.offer === 'intro' ? 15 : 60, true));
+      return res.json(await availability(req.query.start, OFFERS.single.minutes, true));
     }
-    if (req.method === 'GET' && action === 'availability') return res.json({ slots: await availability(req.query.start, req.query.offer === 'intro' ? 15 : 60) });
+    if (req.method === 'GET' && action === 'availability') return res.json({ slots: await availability(req.query.start, OFFERS.single.minutes) });
     if (req.method === 'GET' && action === 'group-classes') return res.json({ classes: await groupClasses() });
     stage = 'authenticate';
     const user = await authenticate(req, { admin: action.startsWith('admin'), verified: action !== 'account' });
