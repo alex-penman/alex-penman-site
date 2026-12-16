@@ -21,9 +21,9 @@
   <a class="skip-link" href="#about-alex" data-copy="skip">Skip to content</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="site-brand" href="/" aria-label="Alex Penman">
-        <span class="brand-mark" aria-hidden="true">AP</span>
-        <span>Alex Penman</span>
+      <a class="site-brand" href="/" aria-label="Teacher Alex Online">
+        <span class="brand-mark" aria-hidden="true">TA</span>
+        <span>Teacher Alex Online</span>
       </a>
       <div class="header-actions">
         <label class="language-picker">
@@ -57,19 +57,28 @@
 
     <div class="profile-content">
       <section id="about-alex" class="profile-section" aria-labelledby="about-title">
-        <div class="profile-hero">
-          <div class="hero-content">
-            <p class="hero-label" data-copy="lessonType">Online English lessons</p>
-            <h1><span data-copy="headline">Speak English</span> <em data-copy="headlineAccent">with confidence.</em></h1>
-            <p class="hero-description" data-copy="heroDescription">I’m Alex Penman, a qualified Australian teacher. I teach all levels, from absolute beginners to advanced speakers, and help students prepare for IELTS.</p>
-            <a class="button button-light" href="#availability">
-              <span data-copy="seeAvailability">See availability</span>
-              <span aria-hidden="true">↓</span>
-            </a>
+        <div class="profile-intro">
+          <div class="intro-video">
+            <video controls playsinline preload="none" poster="/assets/teaching-intro-poster.jpg" aria-label="Alex Penman’s teaching introduction" width="960" height="540">
+              <source src="/assets/teaching-intro.mp4" type="video/mp4">
+              <track kind="captions" src="/assets/teaching-intro.vtt" srclang="en" label="English">
+              <a href="/assets/teaching-intro.mp4">Watch Alex’s teaching introduction</a>
+            </video>
           </div>
-          <div class="hero-portrait">
-            <img src="/assets/alex-profile.jpg" alt="Alex Penman" width="500" height="500" fetchpriority="high" decoding="async">
+          <div class="intro-identity">
+            <img src="/assets/alex-profile.jpg" alt="" width="76" height="76" decoding="async">
+            <div>
+              <p data-copy="lessonType">Online English lessons</p>
+              <h1>Alex Penman</h1>
+            </div>
+            <p class="intro-description" data-copy="heroDescription">I’m Alex Penman, a qualified Australian teacher. I teach all levels, from absolute beginners to advanced speakers, and help students prepare for IELTS.</p>
           </div>
+          <aside class="intro-booking">
+            <p class="intro-rate"><strong>US$20</strong><span class="rate-unit"> / 60 <span data-copy="minutes">min</span></span></p>
+            <p class="intro-rate-label" data-copy="privateRate">Private lesson rate</p>
+            <a class="button button-dark" href="#availability" data-copy="book">Book a lesson</a>
+            <p class="intro-booking-note" data-copy="availabilityText">Choose a one-to-one lesson or try your first group class for free.</p>
+          </aside>
         </div>
 
         <div class="about-grid">
