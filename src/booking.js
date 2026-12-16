@@ -5,7 +5,7 @@ const root = document.getElementById('booking');
 const teacherSignIn = new URLSearchParams(location.search).get('teacher') === 'signin';
 const $ = id => document.getElementById(id);
 let groups = null;
-let user = null, details = null, config = null, offer = 'single', subject = 'english', selected = null, week = 0, busy = false;
+let user = null, details = null, config = null, offer = 'single', selected = null, week = 0, busy = false;
 const format = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 function say(message) { $('booking-status').textContent = message; }
 function requireSignIn(message = 'Please sign in again.') {
@@ -36,10 +36,6 @@ const paymentReceived = new URLSearchParams(location.search).get('payment') === 
 root.innerHTML = `
 <div class="booking-head"><h2>Book a class</h2><button id="account-button" type="button" hidden>Sign in</button></div>
 <div id="account-summary" class="account-summary" hidden></div>
-<div class="subject-buttons" role="group" aria-label="Lesson language">
-  <button data-subject="english" aria-pressed="true">English</button>
-  <button data-subject="latin" aria-pressed="false">Latin</button>
-</div>
 <div class="calendar-toolbar"><p class="booking-note">Individual lesson · 60 minutes · US$20</p><p class="booking-note">Groups · First lesson free, then US$10</p></div>
 <p id="individual-unavailable" class="booking-note" role="status">Checking availability…</p>
 <section id="schedule-panel" hidden aria-labelledby="calendar-title">
@@ -95,7 +91,6 @@ function render(){
   const o=OFFERS[offer],pack=o.credits>0;
   $('account-button').textContent=user?'Sign out':'Sign in';
   $('account-summary').hidden=!user;$('account-summary').textContent=user?`${user.name||user.email} · ${details?.credits??'—'} lesson credits`:'';
-  document.querySelectorAll('[data-subject]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.subject===subject)));
   const ready = config?.ready === true;
   $('account-button').hidden = !ready && !teacherSignIn;
   $('individual-unavailable').hidden = ready;
@@ -104,7 +99,7 @@ function render(){
   $('lesson-packs').hidden = !ready;
   $('booking-checkout').hidden = !ready || (!pack && !selected);
   renderCalendar();
-  $('selection-summary').textContent=`${o.label} · US$${o.cents/100}${pack?'':` · ${subject==='latin'?'Latin':'English'}`}`;
+  $('selection-summary').textContent=`${o.label} · US$${o.cents/100}${pack?'':` · English`}`;
   $('tax-note').textContent=config?.tax?'Applicable tax is calculated at checkout.':'Prices in US dollars.';
   $('pay-button').textContent=user?`Continue to payment · US$${o.cents/100}`:'Sign in to book';
   $('pay-button').disabled=busy||(!!user&&(!config?.ready||(!pack&&!selected)));
@@ -192,7 +187,7 @@ function renderCalendar() {
   const entries = [
     ...(calendar?.slots ?? []).map(slot => ({ ...slot, kind: 'open' })),
     ...(calendar?.blocked ?? []).map(slot => ({ ...slot, kind: 'blocked' })),
-    ...(groups ?? []).filter(group => group.subject === subject)
+    ...(groups ?? [])
       .map(group => ({ ...group, start: group.starts_at, kind: group.remaining > 0 ? 'group' : 'full' }))
   ];
   const rows = new Map();
@@ -293,9 +288,7 @@ async function loadTimes() {
   render();
 }
 root.addEventListener('click', event => {
-  const language = event.target.closest('[data-subject]');
   const pack = event.target.closest('[data-pack]');
-  if (language) { subject = language.dataset.subject; render(); }
   if (pack) {
     offer = pack.dataset.pack;
     selected = null;
@@ -314,7 +307,7 @@ async function purchase(useCredit) {
   render();
   say(useCredit ? 'Confirming your lesson…' : 'Opening secure checkout…');
   try {
-    const data = await api(useCredit ? 'redeem' : 'checkout', { offer, subject, start: selected?.start });
+    const data = await api(useCredit ? 'redeem' : 'checkout', { offer, subject: 'english', start: selected?.start });
     if (data.url) {
       location.assign(data.url);
     } else {
