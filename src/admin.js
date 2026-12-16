@@ -13,8 +13,7 @@ async function showGroups() {
   $('group-form').hidden = !groupsReady;
   $('admin-groups').replaceChildren(...classes.map(entry => {
     const item = document.createElement('li');
-    const language = entry.subject === 'latin' ? 'Latin' : 'English';
-    item.textContent = `${language} · ${groupFormat.format(new Date(entry.starts_at))} · ${entry.remaining} of ${entry.capacity} seats open`;
+    item.textContent = `English · ${groupFormat.format(new Date(entry.starts_at))} · ${entry.remaining} of ${entry.capacity} seats open`;
     return item;
   }));
 }
@@ -43,7 +42,7 @@ $('group-form').onsubmit = async event => {
     const result = await api('admin-group', {
       mode,
       ...timing,
-      subject: $('group-subject').value,
+      subject: 'english',
       minutes: Number($('group-minutes').value),
       capacity: Number($('group-capacity').value),
       meetingUrl: $('group-meeting').value
