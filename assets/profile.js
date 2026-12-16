@@ -12,7 +12,6 @@ const labelNodes = Array.from(document.querySelectorAll('[data-copy-label]'), el
   key: element.dataset.copyLabel,
   english: element.getAttribute('aria-label')
 }));
-const englishTitle = document.title;
 
 function initialLanguage() {
   let saved;
@@ -33,7 +32,6 @@ function initialLanguage() {
 function setLanguage(language) {
   const copy = translations[language];
   document.documentElement.lang = language;
-  document.title = copy ? 'Alex Penman | ' + copy.lessonType : englishTitle;
   languageSelect.value = language;
   for (const { element, key, english } of textNodes) {
     element.textContent = copy?.[key] ?? english;
