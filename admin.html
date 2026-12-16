@@ -2,14 +2,14 @@
 <h2>Group classes</h2>
 <ul id="admin-groups"></ul>
 <form id="group-form" hidden>
-  <label>Schedule <select id="group-mode"><option value="single">One class</option><option value="weekdays">Weekdays · Melbourne, Perth and Paris</option></select></label>
+  <label>Schedule <select id="group-mode"><option value="single">One class</option><option value="weekdays">Tuesday to Friday · Melbourne, Perth and Paris</option></select></label>
   <div id="group-single">
     <label>Start time <input id="group-start" type="datetime-local" required></label>
     <p id="group-zone"></p>
   </div>
   <div id="group-repeat" hidden>
-    <p>Monday to Friday at 6 pm Melbourne, 6 pm Perth and 5 pm Paris, in each city's local time.</p>
-    <label>First Monday <input id="group-monday" type="date"></label>
+    <p>Tuesday to Friday at 6 pm Melbourne, 6 pm Perth and 5 pm Paris, in each city's local time.</p>
+    <label>Monday of the first week <input id="group-monday" type="date"></label>
     <label>Weeks <input id="group-weeks" type="number" min="1" max="4" value="4"></label>
   </div>
   <label>Duration <select id="group-minutes"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option></select></label>
