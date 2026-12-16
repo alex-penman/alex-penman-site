@@ -60,12 +60,9 @@ root.innerHTML = `
 </div>
 <details id="lesson-packs" hidden><summary>Individual lesson packs</summary><div class="pack-options"><button data-pack="five">5 lessons · US$90</button> <button data-pack="ten">10 lessons · US$170</button></div></details>
 <p id="booking-status" class="booking-status" role="status" aria-live="polite"></p><div id="my-lessons"></div>
-<dialog id="signin-dialog"><form id="signin-form"><button type="button" id="close-signin" class="dialog-close" aria-label="Close sign in">×</button><h2 id="auth-heading">Welcome back</h2><label id="name-label" hidden>Your name<input id="auth-name" autocomplete="name"></label><label id="email-label">Email<input id="auth-email" type="email" autocomplete="email" required></label><label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label><label id="otp-label" hidden>Verification code<input id="auth-otp" autocomplete="one-time-code" inputmode="numeric"></label><p id="auth-error" role="alert"></p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-toggle">Create an account</button><button type="button" id="forgot-password">Forgot password?</button></form></dialog>`;
+<dialog id="signin-dialog"><form id="signin-form"><button type="button" id="close-signin" class="dialog-close" aria-label="Close sign in">×</button><h2 id="auth-heading">Welcome back</h2><label id="name-label" hidden>Your name<input id="auth-name" autocomplete="name"></label><label>Email<input id="auth-email" type="email" autocomplete="email" required></label><label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label><label id="otp-label" hidden>Verification code<input id="auth-otp" autocomplete="one-time-code" inputmode="numeric"></label><p id="auth-error" role="alert"></p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-toggle">Create an account</button><button type="button" id="forgot-password">Forgot password?</button></form></dialog>`;
 let authMode = 'signin';
-const verificationCallback = new URL(location.pathname, location.origin);
-if (teacherSignIn) verificationCallback.searchParams.set('teacher', 'signin');
-verificationCallback.hash = 'availability';
-function authView(mode) { authMode=mode; $('name-label').hidden=mode!=='signup'; $('password-label').hidden=['verify','reset'].includes(mode); $('auth-password').required=!['verify','reset'].includes(mode); $('otp-label').hidden=mode!=='resetConfirm'; $('auth-otp').required=mode==='resetConfirm'; $('auth-heading').textContent=({signin:'Welcome back',signup:'Create your account',verify:'Check your inbox',reset:'Reset your password',resetConfirm:'Choose a new password'})[mode]; $('auth-submit').textContent=({signin:'Sign in',signup:'Create account',verify:'Back to sign in',reset:'Send reset code',resetConfirm:'Save new password'})[mode]; $('auth-toggle').textContent=mode==='signup'?'Already have an account?':'Create an account'; $('auth-error').textContent=mode==='verify'?'Click the verification link in your email to finish setting up your account.':''; $('email-label').hidden=mode==='verify'; $('auth-email').required=mode!=='verify'; $('auth-toggle').hidden=mode==='verify'; $('forgot-password').hidden=mode==='verify'; }
+function authView(mode) { authMode=mode; $('name-label').hidden=mode!=='signup'; $('password-label').hidden=['verify','reset'].includes(mode); $('auth-password').required=!['verify','reset'].includes(mode); $('otp-label').hidden=!['verify','resetConfirm'].includes(mode); $('auth-otp').required=['verify','resetConfirm'].includes(mode); $('auth-heading').textContent=({signin:'Welcome back',signup:'Create your account',verify:'Verify your email',reset:'Reset your password',resetConfirm:'Choose a new password'})[mode]; $('auth-submit').textContent=({signin:'Sign in',signup:'Create account',verify:'Verify email',reset:'Send reset code',resetConfirm:'Save new password'})[mode]; $('auth-toggle').textContent=mode==='signup'?'Already have an account?':'Create an account'; $('auth-error').textContent=''; }
 function openAccount(mode) {
   authView(mode);
   $('signin-dialog').showModal();
@@ -78,21 +75,18 @@ $('close-signin').onclick=()=>$('signin-dialog').close();
 $('auth-toggle').onclick=()=>authView(authMode==='signup'?'signin':'signup');
 $('forgot-password').onclick=()=>authView('reset');
 $('signin-form').onsubmit=async e=>{
-  e.preventDefault();
-  if (authMode === 'verify') { authView('signin'); return; }
-  $('auth-submit').disabled=true;$('auth-error').textContent='';
+  e.preventDefault();$('auth-submit').disabled=true;$('auth-error').textContent='';
   try {
     const email=$('auth-email').value.trim(),password=$('auth-password').value;
     let result;
-    if(authMode==='signup') result=await auth.signUp.email({email,password,name:$('auth-name').value.trim()||email.split('@')[0],callbackURL:verificationCallback.href});
+    if(authMode==='signup') result=await auth.signUp.email({email,password,name:$('auth-name').value.trim()||email.split('@')[0]});
+    else if(authMode==='verify') result=await auth.emailOtp.verifyEmail({email,otp:$('auth-otp').value.trim()});
     else if(authMode==='reset') { result=await auth.emailOtp.sendVerificationOtp({email,type:'forget-password'}); if(result.error)throw new Error(result.error.message); authView('resetConfirm'); $('auth-password').value=''; $('auth-password').autocomplete='new-password'; $('auth-error').textContent='Enter the code from your email and a new password.'; return; }
     else if(authMode==='resetConfirm'){result=await auth.emailOtp.resetPassword({email,otp:$('auth-otp').value.trim(),password});if(result.error)throw new Error(result.error.message);authView('signin');$('auth-error').textContent='Password saved. You can sign in now.';return;}
-    else result=await auth.signIn.email({email,password,callbackURL:verificationCallback.href});
-    if (result.error?.code === 'EMAIL_NOT_VERIFIED') { authView('verify'); return; }
+    else result=await auth.signIn.email({email,password});
     if(result.error)throw new Error(result.error.message);
-    if (authMode === 'signup' && !result.data?.user?.emailVerified) { authView('verify'); return; }
     const session=await auth.getSession();user=session.data?.user;
-
+    if(user&&!user.emailVerified){const sent=await auth.emailOtp.sendVerificationOtp({email:user.email,type:'email-verification'});if(sent.error)throw new Error(sent.error.message);authView('verify');$('auth-error').textContent='Check your inbox for the verification code.';return;}
     if (teacherSignIn && user?.emailVerified && user.email.toLowerCase() === OWNER_EMAIL) {
       location.assign('/admin.html');
       return;
