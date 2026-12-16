@@ -107,7 +107,7 @@ function render(){
   $('account-button').hidden = !ready && !teacherSignIn;
   $('individual-unavailable').hidden = ready;
   $('individual-unavailable').textContent = config ? 'Online booking opens soon.' : 'Checking availability…';
-  $('schedule-panel').hidden = !ready;
+  $('schedule-panel').hidden = config?.ready === false;
   $('lesson-packs').hidden = !ready;
   $('booking-checkout').hidden = !ready || (!pack && !selected);
   renderCalendar();
@@ -147,7 +147,7 @@ function renderCalendar() {
   grid.replaceChildren();
   $('calendar-title').textContent = dayOnly.format(dayAt(0)) + ' – ' + dayOnly.format(dayAt(6));
   $('calendar-status').textContent = calendarMessage;
-  if (!config?.ready) return;
+  if (config?.ready === false) return;
   const entries = [
     ...(calendar?.slots ?? []).map(slot => ({ ...slot, kind: 'open' })),
     ...(calendar?.blocked ?? []).map(slot => ({ ...slot, kind: 'blocked' })),
@@ -176,7 +176,7 @@ function renderCalendar() {
       } else if (entry.kind === 'open') {
         row.textContent = time + ' · Individual';
         row.setAttribute('aria-pressed', String(selected?.start === entry.start));
-        row.disabled = busy;
+        row.disabled = busy || !config?.ready;
         row.onclick = () => {
           offer = $('lesson-offer').value;
           selected = entry;
@@ -193,7 +193,7 @@ function renderCalendar() {
           (user && details ? (free ? ' · Free' : ' · US$10') : '');
         row.append(status);
         if (entry.kind === 'group') {
-          row.disabled = !!booked || busy || (!!user && !details);
+          row.disabled = !config?.ready || !!booked || busy || (!!user && !details);
           row.onclick = () => bookGroup(entry.id, free);
         }
       }
@@ -202,7 +202,7 @@ function renderCalendar() {
     if (!daily.length) {
       const empty = document.createElement('p');
       empty.className = 'booking-note';
-      empty.textContent = calendar ? 'No times' : '—';
+      empty.textContent = calendar && groups ? 'No times' : '—';
       column.append(empty);
     }
     grid.append(column);
@@ -210,7 +210,7 @@ function renderCalendar() {
 }
 
 async function loadGroups() {
-  if (!config?.ready) return;
+  if (config?.ready === false) return;
   try { groups = (await api('group-classes')).classes; }
   catch {
     say('Group classes could not load. Refresh the page to try again.');
@@ -257,9 +257,9 @@ async function loadTimes() {
   const request = ++timesRequest;
   selected = null;
   calendar = null;
-  calendarMessage = config?.ready ? 'Checking individual availability…' : '';
+  calendarMessage = 'Checking individual availability…';
   render();
-  if (!config?.ready) return;
+  if (config?.ready === false) return;
   try {
     const result = await api('calendar&start=' + encodeURIComponent(dayAt(0).toISOString()) + '&offer=' + $('lesson-offer').value);
     if (request !== timesRequest) return;
@@ -316,6 +316,7 @@ async function purchase(useCredit) {
 }
 $('pay-button').onclick=()=>purchase(false);$('redeem-credit').onclick=()=>purchase(true);
 $('timezone').textContent='Times shown in '+Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ');
+const calendarLoads = Promise.all([loadTimes(), loadGroups()]);
 try{config=await api('config');}catch{config={ready:false,tax:false};}
 render();
 if (config.ready || teacherSignIn) {
@@ -324,8 +325,7 @@ if (config.ready || teacherSignIn) {
 if (teacherSignIn && user?.emailVerified && user.email.toLowerCase() === OWNER_EMAIL) {
   location.assign('/admin.html');
 } else {
-  await loadAccount();
-  await Promise.all([loadTimes(), loadGroups()]);
+  await Promise.all([loadAccount(), calendarLoads]);
 }
 if(paymentReceived && config.ready){say('Checking your payment. Your credits or lesson will appear after confirmation.');let checks=0;const timer=setInterval(async()=>{await loadAccount();if(++checks>=12){clearInterval(timer);say('Check your lessons and credits above. If confirmation is still pending, contact Alex.');}},5000);}
 if(user?.email?.toLowerCase()===OWNER_EMAIL){const link=document.createElement('a');link.href='/admin.html';link.textContent='Teacher settings';root.append(link);}
