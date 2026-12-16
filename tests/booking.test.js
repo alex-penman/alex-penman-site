@@ -17,3 +17,13 @@ test('partial refunds round revoked credits up and never exceed the pack',()=>{a
 function response(){return{statusCode:200,status(n){this.statusCode=n;return this;},json(body){this.body=body;return this;},end(){return this;}};}
 test('webhook rejects forged signatures before reading any account data',async()=>{process.env.STRIPE_SECRET_KEY='sk_test_placeholder';process.env.STRIPE_WEBHOOK_SECRET='whsec_unit';const req=Readable.from([JSON.stringify({id:'evt_forged'})]);req.method='POST';req.headers={'stripe-signature':'bad'};const res=response();await webhook(req,res);assert.equal(res.statusCode,400);});
 test('correctly signed irrelevant webhook is acknowledged without database side effects',async()=>{const payload=JSON.stringify({id:'evt_unused',type:'customer.created',livemode:false,data:{object:{}}});const signature=Stripe.webhooks.generateTestHeaderString({payload,secret:'whsec_unit'});const req=Readable.from([payload]);req.method='POST';req.headers={'stripe-signature':signature};const res=response();await webhook(req,res);assert.equal(res.statusCode,200);assert.deepEqual(res.body,{received:true});});
+
+test('both lesson lengths start on half-hour boundaries', () => {
+  for (const minutes of [15, 60]) {
+    const slots = generateSlots({ ...params, minutes });
+    assert.ok(slots.length >= 2);
+    assert.equal(slots[0].start.slice(11, 16), '09:00');
+    assert.equal(slots[1].start.slice(11, 16), '09:30');
+    assert.ok(slots.every(slot => [0, 30].includes(new Date(slot.start).getUTCMinutes())));
+  }
+});
