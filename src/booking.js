@@ -59,7 +59,6 @@ root.innerHTML = `
 <p class="booking-note" id="calendar-status" role="status"></p></section>
 <div id="individual-booking"><div class="booking-checkout" id="booking-checkout" hidden><div><strong id="selection-summary"></strong><p class="booking-note" id="tax-note"></p></div><div class="checkout-buttons"><button id="redeem-credit" hidden>Use 1 credit</button><button id="pay-button" class="primary">Sign in to book</button></div></div>
 </div>
-<details id="lesson-packs" hidden><summary>Individual lesson packs</summary><div class="pack-options"><button data-pack="five">5 lessons · US$90</button> <button data-pack="ten">10 lessons · US$170</button></div></details>
 <p id="booking-status" class="booking-status" role="status" aria-live="polite"></p><div id="my-lessons"></div>
 <dialog id="signin-dialog"><form id="signin-form"><button type="button" id="close-signin" class="dialog-close" aria-label="Close sign in">×</button><h2 id="auth-heading">Welcome back</h2><label id="name-label" hidden>Your name<input id="auth-name" autocomplete="name"></label><label id="email-label">Email<input id="auth-email" type="email" autocomplete="email" required></label><label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label><label id="otp-label" hidden>Verification code<input id="auth-otp" autocomplete="one-time-code" inputmode="numeric"></label><p id="auth-error" role="alert"></p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-toggle">Create an account</button><button type="button" id="forgot-password">Forgot password?</button></form></dialog>`;
 let authMode = 'signin';
@@ -181,7 +180,6 @@ function render(){
   $('individual-unavailable').hidden = ready;
   $('individual-unavailable').textContent = config ? 'Online booking opens soon.' : 'Checking availability…';
   $('schedule-panel').hidden = config?.ready === false;
-  $('lesson-packs').hidden = !ready;
   $('booking-checkout').hidden = !ready || (!pack && !selected);
   renderCalendar();
   $('selection-summary').textContent=`${o.label} · US$${o.cents/100}${pack?'':` · English`}`;
@@ -343,15 +341,6 @@ async function loadTimes() {
   }
   render();
 }
-root.addEventListener('click', event => {
-  const pack = event.target.closest('[data-pack]');
-  if (pack) {
-    offer = pack.dataset.pack;
-    selected = null;
-    render();
-    $('pay-button').focus();
-  }
-});
 $('previous-week').onclick=()=>{week--;loadTimes();};$('next-week').onclick=()=>{week++;loadTimes();};
 async function purchase(useCredit) {
   if (!user) {
@@ -395,8 +384,7 @@ const returnUrl = new URL(location.href);
 if (returnUrl.searchParams.get('from') === 'email-verification') {
   returnUrl.searchParams.delete('from');
   history.replaceState(history.state, '', returnUrl);
-  if (user?.emailVerified) say('Email verified. You’re signed in.');
-  else if (!user) {
+  if (!user) {
     openAccount('signin');
     $('auth-error').textContent = 'Sign in with your email and password to continue.';
   }
