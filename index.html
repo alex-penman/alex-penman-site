@@ -57,8 +57,7 @@
   </header>
 
   <main class="shell profile-layout">
-    <nav class="section-nav" aria-label="On this page" data-copy-label="onPage">
-      <p class="rail-label" data-copy="onPage" aria-hidden="true">On this page</p>
+    <nav class="section-nav" aria-label="Section navigation">
       <a href="#about-alex" aria-current="location" data-copy="about">About Alex</a>
       <a href="#methodology" data-copy="method">Methodology</a>
       <a href="#availability" data-copy="availability">Availability</a>
@@ -67,13 +66,19 @@
     <div class="profile-content">
       <section id="about-alex" class="profile-section" aria-labelledby="about-title">
         <div class="profile-intro">
-          <div class="intro-video">
-            <video controls playsinline preload="none" poster="/assets/teaching-intro-poster.jpg" aria-label="Alex Penman’s teaching introduction" width="960" height="540">
-              <source src="/assets/teaching-intro.mp4" type="video/mp4">
-              <track kind="captions" src="/assets/teaching-intro.vtt" srclang="en" label="English">
-              <a href="/assets/teaching-intro.mp4">Watch Alex’s teaching introduction</a>
-            </video>
-            <button type="button" class="intro-play" aria-label="Play Alex’s introduction" hidden></button>
+          <div class="intro-media">
+            <div class="intro-video">
+              <video controls playsinline preload="none" poster="/assets/teaching-intro-poster.jpg" aria-label="Alex Penman’s teaching introduction" width="960" height="540">
+                <source src="/assets/teaching-intro.mp4" type="video/mp4">
+                <track kind="captions" src="/assets/teaching-intro.vtt" srclang="en" label="English">
+                <a href="/assets/teaching-intro.mp4">Watch Alex’s teaching introduction</a>
+              </video>
+              <button type="button" class="intro-play" aria-label="Play Alex’s introduction" hidden></button>
+            </div>
+            <ul class="profile-links">
+              <li><a href="https://preply.com/en/tutor/8285787"><img src="https://static.preply.com/ds/icons/rebrand-23-v0/favicon.ico" width="18" height="18" alt="">Preply Profile (5 stars - 19 reviews)</a></li>
+              <li><a href="https://www.superprof.fr/professeur-danglais-natif-diplome-dun-master-enseignement-dexperience-cours-personnalises-niveaux.html"><img src="https://www.google.com/s2/favicons?domain=superprof.fr&amp;sz=32" width="18" height="18" alt="">Superprof profile (4.8 stars - 34 reviews)</a></li>
+            </ul>
           </div>
           <div class="intro-identity">
             <h1>Alex Penman</h1>
@@ -110,40 +115,6 @@
           </div>
         </div>
 
-        <div class="profiles">
-          <h3 id="profiles-title" data-copy="profiles">Profiles &amp; lesson rates</h3>
-          <table class="profile-rates" aria-labelledby="profiles-title">
-            <thead>
-              <tr>
-                <th scope="col"><span class="visually-hidden" data-copy="bookingOption">Booking option</span></th>
-                <th scope="col"><span class="visually-hidden" data-copy="privateRate">Private lesson rate</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="direct-rate">
-                <th scope="row">
-                  <a href="#availability" data-copy="bookDirect">Book directly</a>
-                </th>
-                <td><strong>US$20</strong><span class="rate-unit"> / 60 <span data-copy="minutes">min</span></span></td>
-              </tr>
-              <tr>
-                <th scope="row">
-                  <a href="https://preply.com/en/tutor/8285787">Preply <span aria-hidden="true">↗</span></a>
-                  <small>5.0/5 · 19 <span data-copy="reviews">reviews</span> · <span data-copy="verified">Teaching credentials verified</span></small>
-                </th>
-                <td><strong>US$23</strong><span class="rate-unit"> / 50 <span data-copy="minutes">min</span></span></td>
-              </tr>
-              <tr>
-                <th scope="row">
-                  <a href="https://www.superprof.fr/professeur-danglais-natif-diplome-dun-master-enseignement-dexperience-cours-personnalises-niveaux.html">Superprof <span aria-hidden="true">↗</span></a>
-                  <small>4.9/5 · 41 <span data-copy="reviews">reviews</span> · <span data-copy="ambassador">Ambassador</span></small>
-                </th>
-                <td><strong>€20</strong><span class="rate-unit"> / 60 <span data-copy="minutes">min</span></span></td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="profiles-note" data-copy="profileNote">See each profile for the latest platform rates and student reviews.</p>
-        </div>
       </section>
 
       <section id="methodology" class="profile-section separated-section" aria-labelledby="method-title">

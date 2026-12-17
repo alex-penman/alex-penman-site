@@ -206,14 +206,6 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   padding-top: 4px;
 }
 
-.rail-label {
-  margin: 0 0 8px;
-  padding-left: 13px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-}
-
 .section-nav a {
   display: flex;
   min-height: 44px;
@@ -239,8 +231,20 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   gap: 22px clamp(18px, 3vw, 36px);
 }
 
+.intro-media { grid-area: video; min-width: 0; }
+.profile-links { margin: 10px 0 0; padding: 0; list-style: none; }
+.profile-links a {
+  display: flex;
+  width: fit-content;
+  min-height: 32px;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.profile-links img { flex: none; object-fit: contain; }
+.rate-unit { color: var(--muted); font-size: 13px; }
+
 .intro-video {
-  grid-area: video;
   position: relative;
   overflow: hidden;
   border-radius: 14px;
@@ -341,7 +345,6 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   background: var(--card);
 }
 
-.qualifications h3, .profiles h3, .method-grid h3, .ielts-note h3 {
   margin: 0;
   font-size: 17px;
   font-weight: 700;
@@ -354,21 +357,6 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
 .qualifications li strong { display: block; font-size: 15px; font-weight: 650; }
 .qualifications li span { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
 
-.profiles { margin-top: 37px; }
-.profiles h3 { margin-bottom: 12px; }
-.profile-rates { width: 100%; border-spacing: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
-.profile-rates :is(th, td) { padding: 12px 16px; line-height: 1.45; }
-.profile-rates th { text-align: start; font-weight: 650; }
-.profile-rates thead th { height: 0; padding: 0; }
-.profile-rates td { width: 1%; text-align: end; white-space: nowrap; }
-.profile-rates tbody tr + tr :is(th, td) { border-top: 1px solid var(--line); }
-.profile-rates .direct-rate { background: var(--rail); }
-.profile-rates a { font-weight: 700; text-decoration-thickness: 1px; }
-.profile-rates a:hover { color: var(--ink); }
-.profile-rates a span { margin-inline-start: 0.3em; font-size: 0.85em; }
-.profile-rates small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; font-weight: 400; }
-.rate-unit, .profiles-note { color: var(--muted); font-size: 13px; }
-.profiles-note { margin: 8px 0 0; }
 
 .separated-section {
   margin-top: clamp(42px, 6vw, 76px);
@@ -456,7 +444,6 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
     background: var(--paper);
   }
 
-  .rail-label { display: none; }
   .section-nav a {
     min-height: 47px;
     justify-content: center;
@@ -490,9 +477,6 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   .about-grid, .method-grid { grid-template-columns: minmax(0, 1fr); }
   .qualifications { padding: 18px; }
   .method-grid { gap: 9px; margin-top: 18px; }
-  .profiles { margin-top: 28px; }
-  .profile-rates :is(th, td) { padding: 10px; }
-  .profile-rates small { font-size: 12px; }
   .rate-unit { display: block; }
   #booking .calendar-toolbar p { font-size: 13px; }
   #booking .calendar-navigation { gap: 8px; margin-block: 15px; }
