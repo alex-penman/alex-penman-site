@@ -144,6 +144,9 @@ headerPhoto.addEventListener('load', () => { headerPhoto.hidden = false; });
 
 function renderHeaderAccount() {
   $('header-guest').hidden = sessionPending || Boolean(user);
+  $('header-credits').hidden = !user;
+  $('header-group-credits').textContent = user ? details?.groupCredits ?? '—' : '—';
+  $('header-individual-credits').textContent = user ? details?.credits ?? '—' : '—';
   headerAccount.hidden = !user;
   if (!user) headerAccount.open = false;
   const profile = $('header-profile');

@@ -509,3 +509,16 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   text-align: start;
   white-space: nowrap;
 }
+
+.header-credits {
+  display: grid;
+  gap: 2px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.header-credits[hidden] { display: none; }
+.header-credits strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (min-width: 720px) {
+  .header-credits { grid-auto-flow: column; }
+}
