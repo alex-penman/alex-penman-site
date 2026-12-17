@@ -14,6 +14,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
   const authUrl = process.env.NEON_AUTH_BASE_URL;
   const apiKey = process.env.RESEND_API_KEY;
+  // Return 503 until both preview settings are available, before accepting auth email events.
   if (!authUrl || !apiKey) return res.status(503).end();
 
   const timestamp = req.headers['neon-better-auth-timestamp'];
