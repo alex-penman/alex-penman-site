@@ -312,7 +312,7 @@ async function bookGroup(classId, useTrial) {
     }
     await loadAccount();
     await loadGroups();
-    say('Your seat is confirmed. Find the Meet link under Your classes and lessons.');
+    say(result.emailSent ? 'Your seat is confirmed. Check your email for the class details.' : 'Your seat is confirmed. Find it under Your classes and lessons.');
   } catch (error) {
     say(error.message);
     if (!user) {
