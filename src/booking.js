@@ -218,6 +218,7 @@ function render(){
 }
 function calendarEntry(entry, day) {
   const group = entry.kind === 'group';
+  const booked = group && entry.booked;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'calendar-entry ' + (group ? 'cal-group' : 'cal-open');
@@ -227,13 +228,16 @@ function calendarEntry(entry, day) {
   const text = document.createElement('span');
   const free = details?.groupTrialUsed === false;
   const seats = group ? entry.remaining + (entry.remaining === 1 ? ' seat' : ' seats') : '';
-  text.textContent = group ? 'Group · ' + seats : 'Book';
+  text.textContent = group ? (booked ? 'Booked · ' : 'Group · ') + seats + ' left' : 'Book';
   button.append(clock, text);
-  button.disabled = busy || !config?.ready || (group && !!user && !details);
+  button.disabled = booked || busy || !config?.ready || (group && !!user && !details);
   if (group) {
-    const price = user && details ? (free ? ' · Free' : ' · US$10') : '';
-    button.setAttribute('aria-label', 'Group · ' + seats + ' left · ' + day + ' ' + time + price);
-    button.onclick = () => bookGroup(entry.id, free);
+    const price = !booked && user && details ? (free ? ' · Free' : ' · US$10') : '';
+    button.setAttribute('aria-label', (booked ? 'Group class booked' : 'Group class') + ' · ' + seats + ' left · ' + day + ' ' + time + price);
+    button.onclick = () => {
+      if (free && user && !window.confirm('Use your free group class credit for ' + day + ' at ' + time + '?')) return;
+      bookGroup(entry.id, free);
+    };
   } else {
     button.setAttribute('aria-label', 'Book one-to-one lesson · ' + day + ' ' + time);
     button.setAttribute('aria-pressed', String(selected?.start === entry.start));
@@ -258,8 +262,8 @@ function renderCalendar() {
   const bookedGroups = new Set((details?.groupBookings ?? []).map(booking => booking.id));
   const entries = [
     ...(calendar?.slots ?? []).map(slot => ({ ...slot, kind: 'open' })),
-    ...(groups ?? []).filter(group => group.remaining > 0 && !bookedGroups.has(group.id))
-      .map(group => ({ ...group, start: group.starts_at, kind: 'group' }))
+    ...(groups ?? []).filter(group => group.remaining > 0 || bookedGroups.has(group.id))
+      .map(group => ({ ...group, start: group.starts_at, kind: 'group', booked: bookedGroups.has(group.id) }))
   ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
   let hasOpenings = false;
@@ -397,5 +401,5 @@ if (teacherSignIn && user?.emailVerified && user.email.toLowerCase() === OWNER_E
 } else {
   await Promise.all([loadAccount(), calendarLoads]);
 }
-if(paymentReceived && config.ready){say('Checking your payment. Your credits or lesson will appear after confirmation.');let checks=0;const timer=setInterval(async()=>{await loadAccount();if(++checks>=12){clearInterval(timer);say('Check your lessons and credits above. If confirmation is still pending, contact Alex.');}},5000);}
+if(paymentReceived && config.ready){say('Checking your payment. Your credits or lesson will appear after confirmation.');let checks=0;const timer=setInterval(async()=>{const previousGroups = details?.groupBookings?.length; await loadAccount(); if (checks === 0 || previousGroups !== details?.groupBookings?.length) await loadGroups(); if(++checks>=12){clearInterval(timer);say('Check your lessons and credits above. If confirmation is still pending, contact Alex.');}},5000);}
 if(user?.email?.toLowerCase()===OWNER_EMAIL){const link=document.createElement('a');link.href='/admin.html';link.textContent='Teacher settings';root.append(link);}
