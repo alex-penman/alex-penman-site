@@ -5,6 +5,7 @@ const root = document.getElementById('booking');
 const teacherSignIn = new URLSearchParams(location.search).get('teacher') === 'signin';
 const $ = id => document.getElementById(id);
 let groups = null;
+let sessionPending = true;
 let user = null, details = null, config = null, offer = 'single', selected = null, week = 0, busy = false;
 const format = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 function say(message) { $('booking-status').textContent = message; }
@@ -22,13 +23,13 @@ async function api(action, body) {
     const sessionToken = session.data?.session?.token;
     const signedToken = /^[\w-]+\.[\w-]+\.[\w-]+$/.test(sessionToken ?? '') ? sessionToken : undefined;
     const token = signedToken ?? (await auth.token()).data?.token;
-    if (!token) throw requireSignIn();
+    if (!token) throw action === 'account' ? new Error('Could not load your booking details.') : requireSignIn();
     headers['X-Booking-Authorization'] = 'Bearer ' + token;
   }
   if (body) headers['Content-Type'] = 'application/json';
   const r = await fetch('/api/booking?action=' + action, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
   const data = await r.json();
-  if (needsSession && r.status === 401) throw requireSignIn(data.error);
+  if (needsSession && action !== 'account' && r.status === 401) throw requireSignIn(data.error);
   if (!r.ok) throw new Error(data.error || 'Please try again.');
   return data;
 }
@@ -64,6 +65,7 @@ root.innerHTML = `
 let authMode = 'signin';
 const verificationCallback = new URL(location.pathname, location.origin);
 if (teacherSignIn) verificationCallback.searchParams.set('teacher', 'signin');
+verificationCallback.searchParams.set('from', 'email-verification');
 verificationCallback.hash = 'availability';
 function authView(mode) { authMode=mode; $('name-label').hidden=mode!=='signup'; $('password-label').hidden=['verify','reset'].includes(mode); $('auth-password').required=!['verify','reset'].includes(mode); $('otp-label').hidden=mode!=='resetConfirm'; $('auth-otp').required=mode==='resetConfirm'; $('auth-heading').textContent=({signin:'Welcome back',signup:'Create your account',verify:'Check your inbox',reset:'Reset your password',resetConfirm:'Choose a new password'})[mode]; $('auth-submit').textContent=({signin:'Sign in',signup:'Create account',verify:'Back to sign in',reset:'Send reset code',resetConfirm:'Save new password'})[mode]; $('auth-toggle').textContent=mode==='signup'?'Already have an account?':'Create an account'; $('auth-error').textContent=mode==='verify'?'Click the verification link in your email to finish setting up your account.':''; $('email-label').hidden=mode==='verify'; $('auth-email').required=mode!=='verify'; $('auth-toggle').hidden=mode==='verify'; $('forgot-password').hidden=mode==='verify'; }
 function openAccount(mode) {
@@ -73,7 +75,31 @@ function openAccount(mode) {
 $('header-signin').onclick = () => openAccount('signin');
 $('header-signup').onclick = () => openAccount('signup');
 
-$('account-button').onclick=async()=>{ if(user){await auth.signOut();user=null;details=null;render();return;}authView('signin');$('signin-dialog').showModal();};
+const headerAccount = $('header-account');
+async function signOut() {
+  try {
+    const result = await auth.signOut();
+    if (result.error) throw new Error(result.error.message);
+    user = null;
+    details = null;
+    headerAccount.open = false;
+    render();
+    $('header-signin').focus();
+  } catch {
+    say('Could not sign out. Please try again.');
+  }
+}
+$('header-signout').onclick = signOut;
+$('account-button').onclick = () => user ? signOut() : openAccount('signin');
+document.addEventListener('click', event => {
+  if (headerAccount.open && !headerAccount.contains(event.target)) headerAccount.open = false;
+});
+headerAccount.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && headerAccount.open) {
+    headerAccount.open = false;
+    $('header-profile').focus();
+  }
+});
 $('close-signin').onclick=()=>$('signin-dialog').close();
 $('auth-toggle').onclick=()=>authView(authMode==='signup'?'signin':'signup');
 $('forgot-password').onclick=()=>authView('reset');
@@ -118,9 +144,10 @@ headerPhoto.addEventListener('error', () => { headerPhoto.hidden = true; });
 headerPhoto.addEventListener('load', () => { headerPhoto.hidden = false; });
 
 function renderHeaderAccount() {
-  $('header-guest').hidden = Boolean(user);
+  $('header-guest').hidden = sessionPending || Boolean(user);
+  headerAccount.hidden = !user;
+  if (!user) headerAccount.open = false;
   const profile = $('header-profile');
-  profile.hidden = !user;
 
   const name = user?.name?.trim();
   profile.setAttribute('aria-label', name ? 'Account for ' + name : 'My account');
@@ -150,7 +177,7 @@ function render(){
   $('account-summary').hidden=!user;$('account-summary').textContent=user?`${user.name||user.email} · ${details?.credits??'—'} lesson credits`:'';
   const ready = config?.ready === true;
   renderHeaderAccount();
-  $('account-button').hidden = !ready && !teacherSignIn && !user;
+  $('account-button').hidden = sessionPending || (!ready && !teacherSignIn && !user);
   $('individual-unavailable').hidden = ready;
   $('individual-unavailable').textContent = config ? 'Online booking opens soon.' : 'Checking availability…';
   $('schedule-panel').hidden = config?.ready === false;
@@ -362,6 +389,18 @@ const calendarLoads = Promise.all([loadTimes(), loadGroups()]);
 try{config=await api('config');}catch{config={ready:false,tax:false};}
 render();
 try { const session = await auth.getSession(); user = session.data?.user || null; } catch {}
+sessionPending = false;
+render();
+const returnUrl = new URL(location.href);
+if (returnUrl.searchParams.get('from') === 'email-verification') {
+  returnUrl.searchParams.delete('from');
+  history.replaceState(history.state, '', returnUrl);
+  if (user?.emailVerified) say('Email verified. You’re signed in.');
+  else if (!user) {
+    openAccount('signin');
+    $('auth-error').textContent = 'Sign in with your email and password to continue.';
+  }
+}
 if (teacherSignIn && user?.emailVerified && user.email.toLowerCase() === OWNER_EMAIL) {
   location.assign('/admin.html');
 } else {

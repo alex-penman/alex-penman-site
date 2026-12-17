@@ -85,7 +85,7 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
 .header-actions { gap: 18px; }
 .header-brand { gap: 12px; min-width: 0; }
 .header-guest { display: flex; gap: 4px; }
-.header-guest[hidden], .header-profile[hidden] { display: none; }
+.header-guest[hidden], .header-account[hidden] { display: none; }
 .header-account-action {
   display: inline-flex;
   align-items: center;
@@ -487,3 +487,25 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
 }
 
 :is(:lang(th), :lang(lo)) .section-title { line-height: 1.15; }
+
+.header-account { position: relative; }
+.header-profile { cursor: pointer; list-style: none; }
+.header-profile::-webkit-details-marker { display: none; }
+.header-account-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 6px);
+  z-index: 2;
+  min-width: 130px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  box-shadow: 0 8px 24px rgb(23 40 32 / 12%);
+}
+.header-account-panel button {
+  width: 100%;
+  min-height: 40px;
+  text-align: start;
+  white-space: nowrap;
+}

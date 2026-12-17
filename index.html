@@ -44,14 +44,19 @@
         </a>
       </div>
       <div class="header-actions">
-        <div id="header-guest" class="header-guest">
+        <div id="header-guest" class="header-guest" hidden>
           <button type="button" id="header-signin" class="header-account-action">Sign in</button>
           <button type="button" id="header-signup" class="header-account-action">Sign up</button>
         </div>
-        <a id="header-profile" class="header-profile" href="#account-summary" aria-label="My account" hidden>
-          <span id="header-initials" aria-hidden="true"></span>
-          <img id="header-photo" alt="" width="36" height="36" referrerpolicy="no-referrer" hidden>
-        </a>
+        <details id="header-account" class="header-account" hidden>
+          <summary id="header-profile" class="header-profile" aria-label="My account">
+            <span id="header-initials" aria-hidden="true"></span>
+            <img id="header-photo" alt="" width="36" height="36" referrerpolicy="no-referrer" hidden>
+          </summary>
+          <div class="header-account-panel">
+            <button type="button" id="header-signout">Sign out</button>
+          </div>
+        </details>
       </div>
     </div>
   </header>
