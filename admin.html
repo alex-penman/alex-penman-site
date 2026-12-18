@@ -1,21 +1,146 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teacher settings · Alex Penman</title><link rel="stylesheet" href="/assets/booking.css"><style>body{font:16px/1.5 system-ui;background:#f7f5ef;color:#17202a;margin:0}main{max-width:780px;margin:auto;padding:28px 18px}.booking{background:white;border:1px solid #dfe4e7}textarea{font:inherit;width:100%;min-height:140px}label{margin:16px 0}button{margin:6px}pre{white-space:pre-wrap}</style></head><body><main><p><a href="/">Back to lessons</a></p><section class="booking"><h1>Teacher settings</h1><p id="admin-status" role="status">Checking teacher access…</p><div id="admin-controls" hidden><p id="setup-status"></p><button id="connect-google">Connect teaching Google Calendar</button><h2>Weekly teaching hours</h2><form id="schedule-form"><label>Time zone<input id="schedule-zone" required placeholder="Asia/Bangkok"></label><label>Minimum notice (hours)<input id="schedule-notice" type="number" min="2" max="168" value="6" required></label><p>One window per line: day, start, end. Days: Sun, Mon, Tue, Wed, Thu, Fri, Sat. Example: Tue, 17:00, 21:00. Leave blank to close online bookings.</p><label>Teaching hours<textarea id="schedule-windows" placeholder="Tue, 17:00, 21:00"></textarea></label><button type="submit">Save teaching hours</button></form>
-<h2>Group classes</h2>
-<ul id="admin-groups"></ul>
-<form id="group-form" hidden>
-  <label>Schedule <select id="group-mode"><option value="single">One class</option><option value="weekdays">Tuesday to Friday · Melbourne, Perth and Paris</option></select></label>
-  <div id="group-single">
-    <label>Start time <input id="group-start" type="datetime-local" required></label>
-    <p id="group-zone"></p>
-  </div>
-  <div id="group-repeat" hidden>
-    <p>Tuesday to Friday at 6 pm Melbourne, 6 pm Perth and 5 pm Paris, in each city's local time.</p>
-    <label>Monday of the first week <input id="group-monday" type="date"></label>
-    <label>Weeks <input id="group-weeks" type="number" min="1" max="4" value="4"></label>
-  </div>
-  <label>Duration <select id="group-minutes"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option></select></label>
-  <label>Seats <input id="group-capacity" type="number" min="2" max="50" value="6" required></label>
-  <label>Google Meet link (optional) <input id="group-meeting" type="url" placeholder="Created automatically when left blank"></label>
-  <button type="submit">Schedule group class</button>
-</form>
-<p id="group-status" role="status"></p><ul id="group-skipped"></ul>
-</div></section></main><script type="module" src="/assets/admin.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Teacher dashboard · Teacher Alex Online</title>
+  <link rel="icon" href="/assets/alex-favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="/assets/profile.css">
+  <link rel="stylesheet" href="/assets/teacher.css">
+  <script type="module" src="/assets/admin.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="site-brand" href="/admin.html#students">Teacher Alex <em>Online</em></a>
+      <a class="header-account-action" href="/">View lesson site</a>
+    </div>
+  </header>
+
+  <section class="shell teacher-access" id="teacher-access" aria-labelledby="teacher-access-title">
+    <h1 class="section-title" id="teacher-access-title">Teacher dashboard</h1>
+    <p id="admin-status" role="status">Checking teacher access…</p>
+    <a class="button button-dark" id="teacher-signin" href="/?teacher=signin" hidden>Sign in as teacher</a>
+  </section>
+
+  <main class="shell profile-layout teacher-layout" id="admin-controls" hidden>
+    <nav class="section-nav teacher-nav" aria-label="Teacher dashboard">
+      <a href="#students" aria-current="location">Students</a>
+      <a href="#groups">Group classes</a>
+      <a href="#hours">Teaching hours</a>
+    </nav>
+
+    <div class="profile-content">
+      <section id="students" class="teacher-view" aria-labelledby="students-title">
+        <div class="teacher-heading">
+          <h1 id="students-title" class="section-title" tabindex="-1">Students</h1>
+          <p id="directory-zone" class="teacher-meta"></p>
+        </div>
+        <form id="student-search" class="teacher-search">
+          <label>Find a student <input type="search" id="student-query" maxlength="120" placeholder="Name or email"></label>
+          <label>Show
+            <select id="student-filter">
+              <option value="all">All students</option>
+              <option value="upcoming">Upcoming lesson</option>
+              <option value="unbooked">No lessons yet</option>
+            </select>
+          </label>
+          <button type="submit" class="button button-dark">Search</button>
+        </form>
+        <p id="student-search-status" class="teacher-meta" role="status"></p>
+        <div class="teacher-directory" id="student-directory" hidden>
+          <div class="teacher-directory-labels teacher-directory-grid" aria-hidden="true">
+            <span>Student</span><span>Next lesson</span><span>Previous lesson</span><span>Individual credits</span><span>Group trial</span>
+          </div>
+          <ul class="teacher-list" id="student-results" aria-label="Students"></ul>
+        </div>
+        <div class="teacher-pagination" id="student-pagination" hidden>
+          <button type="button" class="button button-outline" id="student-previous">Previous</button>
+          <span id="student-page"></span>
+          <button type="button" class="button button-outline" id="student-next">Next</button>
+        </div>
+      </section>
+
+      <section id="student" class="teacher-view" aria-labelledby="student-title" hidden>
+        <a class="teacher-back" href="#students">All students</a>
+        <h1 id="student-title" class="section-title" tabindex="-1">Student</h1>
+        <p id="student-record-status" class="teacher-meta" role="status"></p>
+        <div id="student-record"></div>
+      </section>
+
+      <section id="groups" class="teacher-view" aria-labelledby="groups-title" hidden>
+        <div class="teacher-heading">
+          <h1 id="groups-title" class="section-title" tabindex="-1">Group classes</h1>
+          <p id="groups-zone" class="teacher-meta"></p>
+        </div>
+        <div class="teacher-columns">
+          <section class="teacher-panel" aria-labelledby="admin-groups-title">
+            <h2 id="admin-groups-title">Upcoming classes</h2>
+            <p id="group-list-status" class="teacher-meta" role="status"></p>
+            <ul id="admin-groups" class="teacher-list teacher-record-list"></ul>
+          </section>
+          <form id="group-form" class="teacher-panel teacher-form" hidden>
+            <h2>Schedule a class</h2>
+            <label>Schedule
+              <select id="group-mode">
+                <option value="single">One class</option>
+                <option value="weekdays">Tuesday to Friday · Melbourne, Perth and Paris</option>
+              </select>
+            </label>
+            <div id="group-single">
+              <label>Start time <input id="group-start" type="datetime-local" required></label>
+            </div>
+            <div id="group-repeat" hidden>
+              <p class="teacher-meta">Tuesday to Friday at 6 pm Melbourne, 6 pm Perth and 5 pm Paris, in each city’s local time.</p>
+              <label>Monday of the first week <input id="group-monday" type="date"></label>
+              <label>Weeks <input id="group-weeks" type="number" min="1" max="4" value="4"></label>
+            </div>
+            <label>Duration
+              <select id="group-minutes">
+                <option value="30">30 minutes</option><option value="45">45 minutes</option>
+                <option value="60" selected>60 minutes</option><option value="90">90 minutes</option>
+              </select>
+            </label>
+            <label>Seats <input id="group-capacity" type="number" min="2" max="50" value="6" required></label>
+            <label>Google Meet link (optional) <input id="group-meeting" type="url" placeholder="Created automatically when left blank"></label>
+            <button type="submit" class="button button-dark">Schedule group class</button>
+            <p id="group-status" class="teacher-meta" role="status"></p>
+            <ul id="group-skipped" class="teacher-list teacher-record-list"></ul>
+          </form>
+        </div>
+      </section>
+
+      <section id="group" class="teacher-view" aria-labelledby="group-title" hidden>
+        <a class="teacher-back" href="#groups">All group classes</a>
+        <h1 id="group-title" class="section-title" tabindex="-1">Class roster</h1>
+        <p id="group-roster-status" class="teacher-meta" role="status"></p>
+        <div id="group-roster"></div>
+      </section>
+
+      <section id="hours" class="teacher-view" aria-labelledby="hours-title" hidden>
+        <h1 id="hours-title" class="section-title" tabindex="-1">Teaching hours</h1>
+        <div class="teacher-columns">
+          <form id="schedule-form" class="teacher-panel teacher-form">
+            <h2>Weekly availability</h2>
+            <label>Time zone <input id="schedule-zone" required placeholder="Asia/Bangkok"></label>
+            <label>Minimum notice (hours) <input id="schedule-notice" type="number" min="2" max="168" value="6" required></label>
+            <label>Teaching hours
+              <textarea id="schedule-windows" aria-describedby="schedule-help" placeholder="Tue, 17:00, 21:00"></textarea>
+            </label>
+            <p id="schedule-help" class="teacher-meta">Enter one window per line as day, start, end. Use Sun through Sat. Leave blank to close online bookings.</p>
+            <button type="submit" class="button button-dark">Save teaching hours</button>
+            <p id="schedule-status" class="teacher-meta" role="status"></p>
+          </form>
+          <section class="teacher-panel" aria-labelledby="google-connection-title">
+            <h2 id="google-connection-title">Calendar connection</h2>
+            <p id="setup-status" class="teacher-meta"></p>
+            <button id="connect-google" type="button" class="button button-outline">Connect Google Calendar</button>
+            <p id="connection-status" class="teacher-meta" role="status"></p>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

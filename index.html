@@ -58,6 +58,8 @@
             <img id="header-photo" alt="" width="36" height="36" referrerpolicy="no-referrer" hidden>
           </summary>
           <div class="header-account-panel">
+            <a href="#my-lessons" id="header-my-lessons" lang="en">My lessons</a>
+            <a href="/admin.html#students" id="header-teacher" lang="en" hidden>Teacher dashboard</a>
             <button type="button" id="header-signout">Sign out</button>
           </div>
         </details>
@@ -67,12 +69,32 @@
 
   <main class="shell profile-layout">
     <nav class="section-nav" aria-label="Section navigation">
+      <a href="#my-lessons" id="nav-my-lessons" lang="en" hidden>My lessons</a>
       <a href="#about-alex" aria-current="location" data-copy="about">About Alex</a>
       <a href="#methodology" data-copy="method">Methodology</a>
       <a href="#availability" data-copy="availability">Availability</a>
     </nav>
 
     <div class="profile-content">
+      <section id="my-lessons" class="profile-section my-lessons" lang="en" aria-labelledby="my-lessons-title" hidden>
+        <div class="my-lessons-heading">
+          <h2 id="my-lessons-title" class="section-title" tabindex="-1">My lessons</h2>
+          <a href="#availability" class="button button-outline">Book a lesson</a>
+        </div>
+        <p id="my-lessons-status" class="my-lessons-status" role="status"></p>
+        <button type="button" id="my-lessons-retry" class="button button-outline" hidden>Try again</button>
+        <p id="my-lessons-zone" class="my-lessons-meta" hidden></p>
+        <div id="my-next-lesson"></div>
+        <details id="my-upcoming-lessons" class="my-lesson-list" hidden>
+          <summary>More upcoming lessons</summary>
+          <ul id="my-upcoming-list"></ul>
+        </details>
+        <details id="my-past-lessons" class="my-lesson-list" hidden>
+          <summary>Past lessons</summary>
+          <ul id="my-past-list"></ul>
+        </details>
+      </section>
+
       <section id="about-alex" class="profile-section" aria-labelledby="about-title">
         <div class="profile-intro">
           <div class="intro-media">

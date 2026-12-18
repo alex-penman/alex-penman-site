@@ -5,13 +5,14 @@ import { setting, saveSetting } from '../lib/db.js';
 import { calendarReady, oauthStart } from '../lib/google.js';
 import { validateSchedule } from '../lib/schedule.js';
 import { groupAccount, groupClasses, groupStorageReady, reserveGroupSeat, scheduleGroup } from '../lib/groups.js';
+import { teacherGroupRoster, teacherStudent, teacherStudents } from '../lib/teacher.js';
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   let stage = 'route';
   try {
     const action = req.query.action || 'config';
     if (req.method === 'GET' && action === 'config') return res.json({ authUrl: AUTH_URL, offers: OFFERS, ready: await ready(), tax: process.env.STRIPE_TAX_ENABLED === 'true' });
-    if (process.env.BOOKING_ENABLED !== 'true' && !action.startsWith('admin')) {
+    if (process.env.BOOKING_ENABLED !== 'true' && action !== 'account' && !action.startsWith('admin')) {
       throw new AppError('Online booking is being set up. Please check back soon.', 503);
     }
     if (req.method === 'GET' && action === 'calendar') {
@@ -29,6 +30,9 @@ export default async function handler(req, res) {
       if (typeof req.body?.useTrial !== 'boolean') throw new AppError('Choose how to book this class.');
       return res.json(await reserveGroupSeat(user, req.body.classId, stripeClient(), req.body.useTrial));
     }
+    if (req.method === 'GET' && action === 'admin-students') return res.json(await teacherStudents(req.query));
+    if (req.method === 'GET' && action === 'admin-student') return res.json(await teacherStudent(req.query.id));
+    if (req.method === 'GET' && action === 'admin-group-roster') return res.json(await teacherGroupRoster(req.query.id));
     if (req.method === 'GET' && action === 'admin-groups') {
       return res.json({ groupsReady: await groupStorageReady(), classes: await groupClasses() });
     }

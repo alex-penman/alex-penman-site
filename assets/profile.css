@@ -45,7 +45,7 @@ html:lang(vi), html:lang(th), html:lang(lo), html:lang(zh), html:lang(ko), html:
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.65 var(--sans); }
 a { color: var(--accent); text-underline-offset: 0.22em; }
-a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 .visually-hidden, .skip-link:not(:focus) {
   position: absolute;
@@ -124,7 +124,6 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   border-radius: 50%;
 }
 .header-profile img[hidden] { display: none; }
-#account-summary { scroll-margin-top: var(--section-offset); }
 
 .site-brand {
   color: var(--accent-dark);
@@ -186,6 +185,8 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
 
 .button-dark { background: var(--accent-dark); color: var(--hero-ink); }
 .button-dark:hover { background: var(--accent); }
+.button-outline { border: 1px solid var(--line); background: var(--card); color: var(--accent-dark); }
+.button-outline:hover { border-color: var(--accent); background: var(--rail); }
 
 .profile-layout {
   display: grid;
@@ -221,7 +222,33 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
 }
 
 .section-nav a:hover { background: #eff1e9; color: var(--ink); }
+.section-nav a[hidden] { display: none; }
 .section-nav a[aria-current="location"] { border-inline-start-color: var(--accent); background: var(--rail); color: var(--accent-dark); }
+
+.my-lessons { margin-bottom: clamp(28px, 5vw, 58px); }
+.my-lessons [hidden] { display: none; }
+.my-lessons-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.my-lessons-heading h2 { margin: 0; }
+.my-lessons-status { margin: 12px 0; color: var(--muted); }
+.my-lessons-status:empty { display: none; }
+.my-lessons-meta, .my-lesson-next time, .my-lesson-row time { color: var(--muted); font-size: 14px; }
+.my-lessons-meta { margin: 0 0 4px; }
+#my-lessons-zone { margin: 10px 0; }
+.my-lesson-next, .my-lesson-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+.my-lesson-next { padding: clamp(16px, 4vw, 28px); border: 1px solid var(--line); border-radius: 14px; background: var(--rail); }
+.my-lesson-next h3 { margin: 0; font: 400 clamp(24px, 3vw, 34px)/1.15 var(--serif); }
+.my-lesson-next time, .my-lesson-row time { display: block; margin-top: 4px; }
+.my-lesson-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.my-lesson-list { margin-top: 10px; border-bottom: 1px solid var(--line); }
+.my-lesson-list summary { min-height: 44px; padding: 10px 0; color: var(--accent-dark); font-size: 14px; font-weight: 650; cursor: pointer; }
+.my-lesson-list ul { margin: 0; padding: 0; list-style: none; }
+.my-lesson-row { padding: 10px 0; border-top: 1px solid var(--line); }
 
 .profile-intro {
   display: grid;
@@ -412,8 +439,6 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
 #booking .weekly-calendar h4 { margin-bottom: 4px; font: 650 13px/1.25 var(--sans); }
 #booking .calendar-entry { padding: 8px; border-radius: 8px; font-size: 12px; }
 #booking .calendar-entry span { white-space: normal; }
-#booking .account-summary { background: var(--rail); }
-#booking #account-button { white-space: nowrap; }
 
 .site-footer { padding-block: 23px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 
@@ -436,7 +461,8 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   .section-nav {
     z-index: 5;
     top: calc(var(--header-height) - 1px);
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 0;
     margin: 0 calc(-1 * var(--gutter)) 20px;
     padding: 0 var(--gutter);
@@ -503,12 +529,24 @@ a:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid
   background: var(--card);
   box-shadow: 0 8px 24px rgb(23 40 32 / 12%);
 }
-.header-account-panel button {
+.header-account-panel :is(a, button) {
+  display: flex;
+  align-items: center;
   width: 100%;
   min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--accent-dark);
+  font: 600 14px/1.3 var(--sans);
   text-align: start;
+  text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
 }
+.header-account-panel :is(a, button):hover { background: var(--rail); }
+.header-account-panel [hidden] { display: none; }
 
 .header-credits {
   display: grid;

@@ -1,5 +1,6 @@
 import { createAuthClient } from '@neon/auth';
 import { AUTH_URL, OFFERS, OWNER_EMAIL } from '../lib/config.js';
+import { groupCalendarEvent, lessonDate, lessonTime, lessonTimeline, lessonTitle, meetUrl } from './lesson-view.js';
 const auth = createAuthClient(AUTH_URL);
 const root = document.getElementById('booking');
 const teacherSignIn = new URLSearchParams(location.search).get('teacher') === 'signin';
@@ -7,11 +8,12 @@ const $ = id => document.getElementById(id);
 let groups = null;
 let sessionPending = true;
 let user = null, details = null, config = null, offer = 'single', selected = null, week = 0, busy = false;
-const format = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+let accountError = '', accountRequest = 0;
 function say(message) { $('booking-status').textContent = message; }
 function requireSignIn(message = 'Please sign in again.') {
   user = null;
   details = null;
+  accountError = '';
   return new Error(message);
 }
 async function api(action, body) {
@@ -40,9 +42,7 @@ root.innerHTML = `
     <p><strong>One-to-one</strong> · 60 min · US$20</p>
     <p class="group-rate"><strong>Group lessons</strong> · First lesson free, then US$10</p>
   </div>
-  <button id="account-button" type="button" hidden>Sign in</button>
 </div>
-<div id="account-summary" class="account-summary" tabindex="-1" hidden></div>
 <p id="individual-unavailable" class="booking-note" role="status">Checking availability…</p>
 <section id="schedule-panel" hidden aria-labelledby="calendar-title">
 <div class="calendar-navigation">
@@ -59,7 +59,7 @@ root.innerHTML = `
 <p class="booking-note" id="calendar-status" role="status"></p></section>
 <div id="individual-booking"><div class="booking-checkout" id="booking-checkout" hidden><div><strong id="selection-summary"></strong><p class="booking-note" id="tax-note"></p></div><div class="checkout-buttons"><button id="redeem-credit" hidden>Use 1 credit</button><button id="pay-button" class="primary">Sign in to book</button></div></div>
 </div>
-<p id="booking-status" class="booking-status" role="status" aria-live="polite"></p><div id="my-lessons"></div>
+<p id="booking-status" class="booking-status" role="status" aria-live="polite"></p>
 <dialog id="signin-dialog"><form id="signin-form"><button type="button" id="close-signin" class="dialog-close" aria-label="Close sign in">×</button><h2 id="auth-heading">Welcome back</h2><label id="name-label" hidden>Your name<input id="auth-name" autocomplete="name"></label><label id="email-label">Email<input id="auth-email" type="email" autocomplete="email" required></label><label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label><label id="otp-label" hidden>Verification code<input id="auth-otp" autocomplete="one-time-code" inputmode="numeric"></label><p id="auth-error" role="alert"></p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-toggle">Create an account</button><button type="button" id="forgot-password">Forgot password?</button></form></dialog>`;
 let authMode = 'signin';
 const verificationCallback = new URL(location.pathname, location.origin);
@@ -69,7 +69,7 @@ verificationCallback.hash = 'availability';
 function authView(mode) { authMode=mode; $('name-label').hidden=mode!=='signup'; $('password-label').hidden=['verify','reset'].includes(mode); $('auth-password').required=!['verify','reset'].includes(mode); $('otp-label').hidden=mode!=='resetConfirm'; $('auth-otp').required=mode==='resetConfirm'; $('auth-heading').textContent=({signin:'Welcome back',signup:'Create your account',verify:'Check your inbox',reset:'Reset your password',resetConfirm:'Choose a new password'})[mode]; $('auth-submit').textContent=({signin:'Sign in',signup:'Create account',verify:'Back to sign in',reset:'Send reset code',resetConfirm:'Save new password'})[mode]; $('auth-toggle').textContent=mode==='signup'?'Already have an account?':'Create an account'; $('auth-error').textContent=mode==='verify'?'Click the verification link in your email to finish setting up your account.':''; $('email-label').hidden=mode==='verify'; $('auth-email').required=mode!=='verify'; $('auth-toggle').hidden=mode==='verify'; $('forgot-password').hidden=mode==='verify'; }
 function openAccount(mode) {
   authView(mode);
-  $('signin-dialog').showModal();
+  if (!$('signin-dialog').open) $('signin-dialog').showModal();
 }
 $('header-signin').onclick = () => openAccount('signin');
 $('header-signup').onclick = () => openAccount('signup');
@@ -81,6 +81,7 @@ async function signOut() {
     if (result.error) throw new Error(result.error.message);
     user = null;
     details = null;
+    accountError = '';
     headerAccount.open = false;
     render();
     $('header-signin').focus();
@@ -89,7 +90,11 @@ async function signOut() {
   }
 }
 $('header-signout').onclick = signOut;
-$('account-button').onclick = () => user ? signOut() : openAccount('signin');
+$('header-my-lessons').onclick = () => {
+  headerAccount.open = false;
+  $('my-lessons-title').focus({ preventScroll: true });
+};
+$('my-lessons-retry').onclick = () => loadAccount();
 document.addEventListener('click', event => {
   if (headerAccount.open && !headerAccount.contains(event.target)) headerAccount.open = false;
 });
@@ -116,16 +121,37 @@ $('signin-form').onsubmit=async e=>{
     if (result.error?.code === 'EMAIL_NOT_VERIFIED') { authView('verify'); return; }
     if(result.error)throw new Error(result.error.message);
     if (authMode === 'signup' && !result.data?.user?.emailVerified) { authView('verify'); return; }
-    const session=await auth.getSession();user=session.data?.user;
+    const session = await auth.getSession();
+    if (user?.id !== session.data?.user?.id) {
+      details = null;
+      accountError = '';
+    }
+    user = session.data?.user ?? null;
 
     if (teacherSignIn && user?.emailVerified && user.email.toLowerCase() === OWNER_EMAIL) {
-      location.assign('/admin.html');
+      location.assign('/admin.html#students');
       return;
     }
-    $('signin-dialog').close();await loadAccount();
+    $('signin-dialog').close();
+    render();
+    await loadAccount();
   }catch(error){$('auth-error').textContent=error.message;}finally{$('auth-submit').disabled=false;}
 };
-async function loadAccount(){try{if(user)details=await api('account');}catch(e){say(e.message);}render();}
+async function loadAccount() {
+  const request = ++accountRequest;
+  const authId = user?.id;
+  if (!authId) return;
+  try {
+    const result = await api('account');
+    if (request !== accountRequest || user?.id !== authId) return;
+    details = result;
+    accountError = '';
+  } catch (error) {
+    if (request !== accountRequest || user?.id !== authId) return;
+    accountError = error.message;
+  }
+  render();
+}
 let calendar = null;
 let calendarMessage = '';
 const timeOnly = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -147,6 +173,7 @@ function renderHeaderAccount() {
   $('header-credits').hidden = !user;
   $('header-group-credits').textContent = user ? details?.groupCredits ?? '—' : '—';
   $('header-individual-credits').textContent = user ? details?.credits ?? '—' : '—';
+  $('header-teacher').hidden = !user?.emailVerified || user.email.toLowerCase() !== OWNER_EMAIL;
   headerAccount.hidden = !user;
   if (!user) headerAccount.open = false;
   const profile = $('header-profile');
@@ -173,13 +200,81 @@ function renderHeaderAccount() {
   else headerPhoto.removeAttribute('src');
 }
 
+function lessonRow(lesson, next = false, join = true) {
+  const row = document.createElement(next ? 'article' : 'li');
+  row.className = next ? 'my-lesson-next' : 'my-lesson-row';
+  const text = document.createElement('div');
+  if (next) {
+    const label = document.createElement('p');
+    label.className = 'my-lessons-meta';
+    label.textContent = 'Next up';
+    text.append(label);
+  }
+  const title = document.createElement(next ? 'h3' : 'strong');
+  title.textContent = lessonTitle(lesson);
+  text.append(title, lessonDate(lesson.starts_at));
+  row.append(text);
+
+  if (join) {
+    const url = meetUrl(lesson.meeting_url);
+    if (url) {
+      const actions = document.createElement('div');
+      actions.className = 'my-lesson-actions';
+      const link = document.createElement('a');
+      link.className = 'button ' + (next ? 'button-dark' : 'button-outline');
+      link.href = url;
+      link.textContent = 'Join on Google Meet';
+      link.rel = 'noopener';
+      link.target = '_blank';
+      actions.append(link);
+      if (lesson.kind === 'group') {
+        const calendar = document.createElement('a');
+        calendar.className = 'button button-outline';
+        calendar.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(groupCalendarEvent(lesson, url));
+        calendar.download = 'teacher-alex-group-class.ics';
+        calendar.textContent = 'Add to calendar';
+        actions.append(calendar);
+      }
+      row.append(actions);
+    } else {
+      const note = document.createElement('span');
+      note.className = 'my-lessons-meta';
+      note.textContent = lesson.meeting_url?.startsWith('https://example.invalid/') ? 'Test class · No live room' : 'Meet link pending';
+      row.append(note);
+    }
+  }
+  return row;
+}
+
+let shownLessonsUser, shownLessonsDetails, shownLessonsError;
+function renderMyLessons() {
+  if (shownLessonsUser === user && shownLessonsDetails === details && shownLessonsError === accountError) return;
+  shownLessonsUser = user;
+  shownLessonsDetails = details;
+  shownLessonsError = accountError;
+  const section = $('my-lessons');
+  const hidden = !user;
+  if (section.hidden !== hidden) section.hidden = hidden;
+  $('nav-my-lessons').hidden = !user;
+  const { upcoming, past } = user && details ? lessonTimeline(details) : { upcoming: [], past: [] };
+  const [next, ...otherLessons] = upcoming;
+  $('my-lessons-status').textContent = !user ? '' : accountError || (!details ? 'Loading your lessons…' : next ? '' : 'No upcoming lessons.');
+  $('my-lessons-retry').hidden = !user || !accountError;
+  const zone = $('my-lessons-zone');
+  zone.hidden = !next && !past.length;
+  zone.textContent = 'Times shown in ' + lessonTime.resolvedOptions().timeZone.replaceAll('_', ' ');
+  $('my-next-lesson').replaceChildren(...(next ? [lessonRow(next, true)] : []));
+  $('my-upcoming-lessons').hidden = !otherLessons.length;
+  $('my-upcoming-list').replaceChildren(...otherLessons.map(lesson => lessonRow(lesson)));
+  $('my-past-lessons').hidden = !past.length;
+  $('my-past-list').replaceChildren(...past.map(lesson => lessonRow(lesson, false, false)));
+}
+
 function render(){
   const o=OFFERS[offer],pack=o.credits>0;
-  $('account-button').textContent=user?'Sign out':'Sign in';
-  $('account-summary').hidden=!user;$('account-summary').textContent=user?`${user.name||user.email} · ${details?.credits??'—'} lesson credits`:'';
   const ready = config?.ready === true;
   renderHeaderAccount();
-  $('account-button').hidden = sessionPending || (!ready && !teacherSignIn && !user);
+  renderMyLessons();
   $('individual-unavailable').hidden = ready;
   $('individual-unavailable').textContent = config ? 'Online booking opens soon.' : 'Checking availability…';
   $('schedule-panel').hidden = config?.ready === false;
@@ -192,29 +287,6 @@ function render(){
   $('redeem-credit').hidden=offer!=='single'||!(details?.credits>0);
   $('redeem-credit').disabled=busy||!selected||!config?.ready;
   $('previous-week').disabled=week===0;$('next-week').disabled=week>=3;
-  const lessons = $('my-lessons');
-  lessons.replaceChildren();
-  const individual = (details?.bookings ?? []).map(entry => ({ ...entry, kind: 'lesson' }));
-  const group = (details?.groupBookings ?? []).map(entry => ({ ...entry, kind: 'group class' }));
-  const all = [...individual, ...group];
-  if (all.length) {
-    const title = document.createElement('h3');
-    title.textContent = 'Your classes and lessons';
-    lessons.append(title);
-    for (const entry of all) {
-      const row = document.createElement('p');
-      row.textContent = `${entry.subject === 'latin' ? 'Latin' : 'English'} ${entry.kind} · ${format.format(new Date(entry.starts_at))}`;
-      if (entry.meeting_url) {
-        const link = document.createElement('a');
-        link.href = entry.meeting_url;
-        link.textContent = 'Join ' + entry.kind;
-        link.rel = 'noopener';
-        link.target = '_blank';
-        row.append(' · ', link);
-      }
-      lessons.append(row);
-    }
-  }
 }
 function calendarEntry(entry, day) {
   const group = entry.kind === 'group';
@@ -312,7 +384,7 @@ async function bookGroup(classId, useTrial) {
     }
     await loadAccount();
     await loadGroups();
-    say(result.emailSent ? 'Your seat is confirmed. Check your email for the class details.' : 'Your seat is confirmed. Find it under Your classes and lessons.');
+    say(result.emailSent ? 'Your seat is confirmed. Check your email or open My lessons.' : 'Your seat is confirmed. Find it in My lessons.');
   } catch (error) {
     say(error.message);
     if (!user) {
@@ -397,9 +469,9 @@ if (returnUrl.searchParams.get('from') === 'email-verification') {
   }
 }
 if (teacherSignIn && user?.emailVerified && user.email.toLowerCase() === OWNER_EMAIL) {
-  location.assign('/admin.html');
+  location.assign('/admin.html#students');
 } else {
+  if (teacherSignIn || (location.hash === '#my-lessons' && !user)) openAccount('signin');
   await Promise.all([loadAccount(), calendarLoads]);
 }
 if(paymentReceived && config.ready){say('Checking your payment. Your credits or lesson will appear after confirmation.');let checks=0;const timer=setInterval(async()=>{const previousGroups = details?.groupBookings?.length; await loadAccount(); if (checks === 0 || previousGroups !== details?.groupBookings?.length) await loadGroups(); if(++checks>=12){clearInterval(timer);say('Check your lessons and credits above. If confirmation is still pending, contact Alex.');}},5000);}
-if(user?.email?.toLowerCase()===OWNER_EMAIL){const link=document.createElement('a');link.href='/admin.html';link.textContent='Teacher settings';root.append(link);}

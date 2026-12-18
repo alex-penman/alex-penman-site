@@ -59,19 +59,20 @@ languageSelect.addEventListener('change', () => {
 
 const sectionLinks = Array.from(document.querySelectorAll('.section-nav a'));
 const sections = sectionLinks.map(link => document.getElementById(link.hash.slice(1)));
-let activeSection = 0;
+let activeSection = sectionLinks.findIndex(link => link.hasAttribute('aria-current'));
 let updateFrame;
 
 function updateSection() {
   updateFrame = undefined;
-  const offset = parseFloat(getComputedStyle(sections[0]).scrollMarginTop) + 28;
-  let sectionIndex = 0;
-  for (const [index, section] of sections.entries()) {
-    if (section.getBoundingClientRect().top <= offset) sectionIndex = index;
+  const visible = sections.map((section, index) => section.hidden ? -1 : index).filter(index => index >= 0);
+  const offset = parseFloat(getComputedStyle(sections[visible[0]]).scrollMarginTop) + 28;
+  let sectionIndex = visible[0];
+  for (const index of visible) {
+    if (sections[index].getBoundingClientRect().top <= offset) sectionIndex = index;
   }
 
   const atPageEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-  if (atPageEnd && window.scrollY > 0) sectionIndex = sections.length - 1;
+  if (atPageEnd && window.scrollY > 0) sectionIndex = visible.at(-1);
   if (sectionIndex === activeSection) return;
 
   sectionLinks[activeSection].removeAttribute('aria-current');
@@ -87,6 +88,7 @@ window.addEventListener('scroll', queueSectionUpdate, { passive: true });
 window.addEventListener('resize', queueSectionUpdate);
 window.addEventListener('hashchange', queueSectionUpdate);
 window.addEventListener('load', queueSectionUpdate);
+new MutationObserver(queueSectionUpdate).observe(document.getElementById('my-lessons'), { attributes: true, attributeFilter: ['hidden'] });
 queueSectionUpdate();
 
 const introVideo = document.querySelector('.intro-video video');
