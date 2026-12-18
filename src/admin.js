@@ -1,5 +1,5 @@
 import { createAuthClient } from '@neon/auth';
-import { AppError, AUTH_URL, OFFERS } from '../lib/config.js';
+import { AppError, AUTH_URL, DEFAULT_PRICES, OFFERS } from '../lib/config.js';
 import { lessonDate, lessonTime, lessonTimeline, lessonTitle, meetUrl } from './lesson-view.js';
 
 const auth = createAuthClient(AUTH_URL);
@@ -168,7 +168,8 @@ async function showStudent(authId, request) {
   );
   const payments = panel('Individual orders');
   payments.append(list(orders.map(order => {
-    const row = record(OFFERS[order.offer_code]?.label ?? 'Lesson order', order.created_at);
+    const label = order.offer_code === 'single' ? 'Individual lesson' : OFFERS[order.offer_code]?.label ?? 'Lesson order';
+    const row = record(label, order.created_at);
     const status = [order.status.replaceAll('_', ' '), 'Lesson price ' + currency.format(order.expected_usd_cents / 100)];
     if (order.refunded_cents > 0) status.push('Refunded ' + currency.format(order.refunded_cents / 100));
     row.append(el('span', status.join(' · '), 'teacher-meta'));
@@ -234,6 +235,7 @@ const views = {
   groups: { status: 'group-list-status', title: 'groups-title', tab: 'groups' },
   group: { status: 'group-roster-status', title: 'group-title', tab: 'groups' },
   hours: { status: 'schedule-status', title: 'hours-title', tab: 'hours' },
+  prices: { status: 'prices-status', title: 'prices-title', tab: 'prices' },
 };
 let viewRequest = 0;
 
@@ -269,6 +271,30 @@ $('student-filter').addEventListener('change', () => {
 });
 $('student-previous').onclick = () => { directoryPage -= 1; showView(); };
 $('student-next').onclick = () => { directoryPage += 1; showView(); };
+
+function showPrices({ individualCents, groupCents }) {
+  $('individual-price').value = (individualCents / 100).toFixed(2);
+  $('group-price').value = (groupCents / 100).toFixed(2);
+}
+
+$('prices-form').onsubmit = async event => {
+  event.preventDefault();
+  const button = event.submitter;
+  button.disabled = true;
+  $('prices-status').textContent = 'Saving prices…';
+  try {
+    const { prices } = await api('admin-prices', { body: {
+      individualCents: Math.round($('individual-price').valueAsNumber * 100),
+      groupCents: Math.round($('group-price').valueAsNumber * 100),
+    } });
+    showPrices(prices);
+    $('prices-status').textContent = 'Prices saved.';
+  } catch (error) {
+    readError(error, 'prices-status');
+  } finally {
+    button.disabled = false;
+  }
+};
 
 function clock(minutes) {
   return String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
@@ -352,6 +378,7 @@ $('group-form').onsubmit = async event => {
 
 try {
   const data = await api('admin');
+  showPrices(data.prices ?? DEFAULT_PRICES);
   const schedule = data.schedule;
   if (schedule) {
     $('schedule-zone').value = schedule.timeZone;

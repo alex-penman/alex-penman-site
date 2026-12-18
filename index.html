@@ -116,8 +116,16 @@
             <p class="intro-description" data-copy="heroDescription">I’m Alex Penman, a qualified Australian teacher. I teach all levels, from absolute beginners to advanced speakers, and help students prepare for IELTS.</p>
           </div>
           <aside class="intro-booking">
-            <p class="intro-rate"><strong>US$20</strong><span class="rate-unit"> / 60 <span data-copy="minutes">min</span></span></p>
-            <p class="intro-rate-label" data-copy="privateRate">Private lesson rate</p>
+            <dl class="intro-rates" id="intro-rates" hidden>
+              <div>
+                <dt data-copy="privateRate">Current individual price</dt>
+                <dd><strong id="intro-individual-price"></strong><span class="rate-unit"> / 50 <span data-copy="minutes">minutes</span></span></dd>
+              </div>
+              <div>
+                <dt data-copy="groupRate">Current group class price</dt>
+                <dd><strong id="intro-group-price"></strong><span class="rate-unit"> / 50 <span data-copy="minutes">minutes</span></span></dd>
+              </div>
+            </dl>
             <a class="button button-dark" href="#availability" data-copy="book">Book a lesson</a>
             <p class="intro-booking-note" data-copy="availabilityText">Choose a one-to-one lesson or try your first group class for free.</p>
           </aside>

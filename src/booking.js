@@ -1,5 +1,5 @@
 import { createAuthClient } from '@neon/auth';
-import { AUTH_URL, OFFERS, OWNER_EMAIL } from '../lib/config.js';
+import { AUTH_URL, DEFAULT_PRICES, LESSON_MINUTES, OFFERS, OWNER_EMAIL, formatUsd } from '../lib/config.js';
 import { groupCalendarEvent, lessonDate, lessonTime, lessonTimeline, lessonTitle, meetUrl } from './lesson-view.js';
 const auth = createAuthClient(AUTH_URL);
 const root = document.getElementById('booking');
@@ -39,8 +39,8 @@ const paymentReceived = new URLSearchParams(location.search).get('payment') === 
 root.innerHTML = `
 <div class="booking-head">
   <div class="calendar-toolbar">
-    <p><strong>One-to-one</strong> · 60 min · US$20</p>
-    <p class="group-rate"><strong>Group lessons</strong> · First lesson free, then US$10</p>
+    <p><strong>One-to-one</strong> <span id="individual-rate"></span></p>
+    <p class="group-rate"><strong>Group lessons</strong> <span id="group-rate"></span></p>
   </div>
 </div>
 <p id="individual-unavailable" class="booking-note" role="status">Checking availability…</p>
@@ -271,7 +271,7 @@ function renderMyLessons() {
 }
 
 function render(){
-  const o=OFFERS[offer],pack=o.credits>0;
+  const o=config?.offers?.[offer] ?? OFFERS[offer],pack=o.credits>0;
   const ready = config?.ready === true;
   renderHeaderAccount();
   renderMyLessons();
@@ -280,9 +280,9 @@ function render(){
   $('schedule-panel').hidden = config?.ready === false;
   $('booking-checkout').hidden = !ready || (!pack && !selected);
   renderCalendar();
-  $('selection-summary').textContent=`${o.label} · US$${o.cents/100}${pack?'':` · English`}`;
+  $('selection-summary').textContent=`${o.label} · ${formatUsd(o.cents)}${pack?'':` · English`}`;
   $('tax-note').textContent=config?.tax?'Applicable tax is calculated at checkout.':'Prices in US dollars.';
-  $('pay-button').textContent=user?`Continue to payment · US$${o.cents/100}`:'Sign in to book';
+  $('pay-button').textContent=user?`Continue to payment · ${formatUsd(o.cents)}`:'Sign in to book';
   $('pay-button').disabled=busy||(!!user&&(!config?.ready||(!pack&&!selected)));
   $('redeem-credit').hidden=offer!=='single'||!(details?.credits>0);
   $('redeem-credit').disabled=busy||!selected||!config?.ready;
@@ -304,8 +304,12 @@ function calendarEntry(entry, day) {
   button.append(clock, text);
   button.disabled = booked || busy || !config?.ready || (group && !!user && !details);
   if (group) {
-    const price = !booked && user && details ? (free ? ' · Free' : ' · US$10') : '';
-    button.setAttribute('aria-label', (booked ? 'Group class booked' : 'Group class') + ' · ' + seats + ' left · ' + day + ' ' + time + price);
+    const minutes = Math.round((Date.parse(entry.ends_at) - Date.parse(entry.starts_at)) / 60_000);
+    const price = !booked && user && details ? (free ? ' · Free' : ' · ' + formatUsd(config?.prices?.groupCents ?? DEFAULT_PRICES.groupCents)) : '';
+    if (minutes !== LESSON_MINUTES) text.textContent += ` · ${minutes} min`;
+    const label = (booked ? 'Group class booked' : 'Group class') + ' · ' + seats + ' left · ' + day + ' ' + time + ` · ${minutes} min` + price;
+    button.setAttribute('aria-label', label);
+    button.title = label;
     button.onclick = () => {
       if (free && user && !window.confirm('Use your free group class credit for ' + day + ' at ' + time + '?')) return;
       bookGroup(entry.id, free);
@@ -377,7 +381,7 @@ async function bookGroup(classId, useTrial) {
   busy = true;
   render();
   try {
-    const result = await api('group-book', { classId, useTrial });
+    const result = await api('group-book', { classId, useTrial, expectedCents: config.prices?.groupCents });
     if (result.url) {
       location.assign(result.url);
       return;
@@ -431,7 +435,9 @@ async function purchase(useCredit) {
   render();
   say(useCredit ? 'Confirming your lesson…' : 'Opening secure checkout…');
   try {
-    const data = await api(useCredit ? 'redeem' : 'checkout', { offer, subject: 'english', start: selected?.start });
+    const data = await api(useCredit ? 'redeem' : 'checkout', {
+      offer, subject: 'english', start: selected?.start, expectedCents: config.offers?.[offer]?.cents,
+    });
     if (data.url) {
       location.assign(data.url);
     } else {
@@ -454,7 +460,17 @@ async function purchase(useCredit) {
 $('pay-button').onclick=()=>purchase(false);$('redeem-credit').onclick=()=>purchase(true);
 $('timezone').textContent='Times shown in '+Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ');
 const calendarLoads = Promise.all([loadTimes(), loadGroups()]);
-try{config=await api('config');}catch{config={ready:false,tax:false};}
+try {
+  config = await api('config');
+  const prices = config.prices ?? DEFAULT_PRICES;
+  const individual = formatUsd(prices.individualCents);
+  const group = formatUsd(prices.groupCents);
+  $('intro-individual-price').textContent = individual;
+  $('intro-group-price').textContent = group;
+  $('intro-rates').hidden = false;
+  $('individual-rate').textContent = `· ${LESSON_MINUTES} min · ${individual}`;
+  $('group-rate').textContent = `· ${LESSON_MINUTES} min · First lesson free, then ${group}`;
+} catch { config = { ready: false, tax: false }; }
 render();
 try { const session = await auth.getSession(); user = session.data?.user || null; } catch {}
 sessionPending = false;

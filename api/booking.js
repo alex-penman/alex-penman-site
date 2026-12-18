@@ -6,12 +6,17 @@ import { calendarReady, oauthStart } from '../lib/google.js';
 import { validateSchedule } from '../lib/schedule.js';
 import { groupAccount, groupClasses, groupStorageReady, reserveGroupSeat, scheduleGroup } from '../lib/groups.js';
 import { teacherGroupRoster, teacherStudent, teacherStudents } from '../lib/teacher.js';
+import { lessonPrices, savePrices } from '../lib/pricing.js';
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   let stage = 'route';
   try {
     const action = req.query.action || 'config';
-    if (req.method === 'GET' && action === 'config') return res.json({ authUrl: AUTH_URL, offers: OFFERS, ready: await ready(), tax: process.env.STRIPE_TAX_ENABLED === 'true' });
+    if (req.method === 'GET' && action === 'config') {
+      const [prices, bookingReady] = await Promise.all([lessonPrices(), ready()]);
+      const offers = { ...OFFERS, single: { ...OFFERS.single, cents: prices.individualCents } };
+      return res.json({ authUrl: AUTH_URL, offers, prices, ready: bookingReady, tax: process.env.STRIPE_TAX_ENABLED === 'true' });
+    }
     if (process.env.BOOKING_ENABLED !== 'true' && action !== 'account' && !action.startsWith('admin')) {
       throw new AppError('Online booking is being set up. Please check back soon.', 503);
     }
@@ -28,7 +33,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'group-book') {
       if (!(await groupStorageReady()) || !(await ready())) throw new AppError('Group bookings are unavailable.', 503);
       if (typeof req.body?.useTrial !== 'boolean') throw new AppError('Choose how to book this class.');
-      return res.json(await reserveGroupSeat(user, req.body.classId, stripeClient(), req.body.useTrial));
+      return res.json(await reserveGroupSeat(user, req.body.classId, stripeClient(), req.body.useTrial, req.body.expectedCents));
     }
     if (req.method === 'GET' && action === 'admin-students') return res.json(await teacherStudents(req.query));
     if (req.method === 'GET' && action === 'admin-student') return res.json(await teacherStudent(req.query.id));
@@ -44,8 +49,10 @@ export default async function handler(req, res) {
       stage = 'read schedule';
       const schedule = await setting('schedule');
       stage = 'check calendar connection';
-      return res.json({ schedule, calendarReady: await calendarReady(), missing: ['DATABASE_URL','STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','APP_ENCRYPTION_KEY'].filter(k => !process.env[k]) });
+      const [connected, prices] = await Promise.all([calendarReady(), lessonPrices()]);
+      return res.json({ schedule, prices, calendarReady: connected, missing: ['DATABASE_URL','STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','APP_ENCRYPTION_KEY'].filter(k => !process.env[k]) });
     }
+    if (req.method === 'POST' && action === 'admin-prices') return res.json({ prices: await savePrices(req.body) });
     if (req.method === 'POST' && action === 'admin-schedule') { await saveSetting('schedule', validateSchedule(req.body)); return res.json({ saved: true }); }
     if (req.method === 'POST' && action === 'admin-google') return res.json({ url: await oauthStart(user) });
     throw new AppError('Not found.', 404);

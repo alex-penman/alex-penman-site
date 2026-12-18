@@ -337,9 +337,12 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
   background: #eff2e7;
 }
 
-.intro-rate { margin: 0; white-space: nowrap; }
-.intro-rate strong { font: 400 clamp(44px, 5vw, 73px)/1 var(--serif); }
-.intro-rate-label { margin: 5px 0 17px; color: var(--muted); font-size: 14px; }
+.intro-rates { display: grid; gap: 12px; margin: 0 0 18px; }
+.intro-rates[hidden] { display: none; }
+.intro-rates > div + div { padding-top: 12px; border-top: 1px solid #c9d3c5; }
+.intro-rates dt { color: var(--muted); font-size: 13px; }
+.intro-rates dd { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 5px; margin: 4px 0 0; }
+.intro-rates strong { overflow-wrap: anywhere; font: 400 clamp(28px, 3.2vw, 46px)/1 var(--serif); }
 .intro-booking .button { display: flex; width: 100%; }
 .intro-booking-note { margin: 18px 0 0; padding-top: 13px; border-top: 1px solid #c9d3c5; color: var(--muted); font-size: 13px; }
 
@@ -498,12 +501,9 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
     gap: 16px;
   }
 
-  .intro-rate .rate-unit { display: inline; }
-
   .about-grid, .method-grid { grid-template-columns: minmax(0, 1fr); }
   .qualifications { padding: 18px; }
   .method-grid { gap: 9px; margin-top: 18px; }
-  .rate-unit { display: block; }
   #booking .calendar-toolbar p { font-size: 13px; }
   #booking .calendar-navigation { gap: 8px; margin-block: 15px; }
 }
