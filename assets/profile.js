@@ -84,6 +84,14 @@ function queueSectionUpdate() {
   if (updateFrame === undefined) updateFrame = requestAnimationFrame(updateSection);
 }
 
+const siteHeader = document.querySelector('.site-header');
+function updateHeaderHeight() {
+  document.documentElement.style.setProperty('--sticky-header-height', siteHeader.offsetHeight + 'px');
+  queueSectionUpdate();
+}
+updateHeaderHeight();
+new ResizeObserver(updateHeaderHeight).observe(siteHeader);
+
 window.addEventListener('scroll', queueSectionUpdate, { passive: true });
 window.addEventListener('resize', queueSectionUpdate);
 window.addEventListener('hashchange', queueSectionUpdate);
