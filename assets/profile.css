@@ -225,7 +225,6 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
 .section-nav a[hidden] { display: none; }
 .section-nav a[aria-current="location"] { border-inline-start-color: var(--accent); background: var(--rail); color: var(--accent-dark); }
 
-.my-lessons { margin-bottom: clamp(28px, 5vw, 58px); }
 .my-lessons [hidden] { display: none; }
 .my-lessons-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .my-lessons-heading h2 { margin: 0; }

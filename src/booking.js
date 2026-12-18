@@ -71,6 +71,9 @@ function openAccount(mode) {
   authView(mode);
   if (!$('signin-dialog').open) $('signin-dialog').showModal();
 }
+function scrollToLessonAnchor() {
+  if (user && location.hash === '#my-lessons') $('my-lessons').scrollIntoView();
+}
 $('header-signin').onclick = () => openAccount('signin');
 $('header-signup').onclick = () => openAccount('signup');
 
@@ -135,6 +138,7 @@ $('signin-form').onsubmit=async e=>{
     $('signin-dialog').close();
     render();
     await loadAccount();
+    scrollToLessonAnchor();
   }catch(error){$('auth-error').textContent=error.message;}finally{$('auth-submit').disabled=false;}
 };
 async function loadAccount() {
@@ -489,5 +493,6 @@ if (teacherSignIn && user?.emailVerified && user.email.toLowerCase() === OWNER_E
 } else {
   if (teacherSignIn || (location.hash === '#my-lessons' && !user)) openAccount('signin');
   await Promise.all([loadAccount(), calendarLoads]);
+  scrollToLessonAnchor();
 }
 if(paymentReceived && config.ready){say('Checking your payment. Your credits or lesson will appear after confirmation.');let checks=0;const timer=setInterval(async()=>{const previousGroups = details?.groupBookings?.length; await loadAccount(); if (checks === 0 || previousGroups !== details?.groupBookings?.length) await loadGroups(); if(++checks>=12){clearInterval(timer);say('Check your lessons and credits above. If confirmation is still pending, contact Alex.');}},5000);}
