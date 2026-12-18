@@ -82,7 +82,7 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   padding-top: 12px;
 }
-.header-actions { grid-column: 3; grid-row: 1; justify-self: end; gap: 12px; }
+.header-actions { grid-column: 3; grid-row: 1; justify-self: end; gap: 12px; --header-circle-size: 44px; }
 .header-title { grid-column: 2; grid-row: 1; margin: 0; font: inherit; line-height: 1; text-align: center; }
 .header-title .site-brand { font-size: clamp(31px, 3.5vw, 53px); }
 .header-introduction { padding: 8px 0 19px; text-align: center; }
@@ -106,8 +106,8 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
 .header-account-action:hover { background: var(--rail); }
 .header-profile {
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: var(--header-circle-size);
+  height: var(--header-circle-size);
   place-items: center;
   flex: 0 0 auto;
   border: 1px solid #c9d3c5;
@@ -512,7 +512,7 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
 
 :is(:lang(th), :lang(lo)) .section-title { line-height: 1.15; }
 
-.header-account { position: relative; }
+.header-account { position: relative; align-self: flex-start; }
 .header-profile { cursor: pointer; list-style: none; }
 .header-profile::-webkit-details-marker { display: none; }
 .header-account-panel {
@@ -557,8 +557,8 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
 .credit-balance dd {
   grid-row: 1;
   display: grid;
-  width: clamp(32px, 3vw, 40px);
-  aspect-ratio: 1;
+  width: var(--header-circle-size);
+  height: var(--header-circle-size);
   place-items: center;
   margin: 0;
   border: 1px solid;
