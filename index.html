@@ -19,37 +19,41 @@
 </head>
 <body>
   <a class="skip-link" href="#about-alex" data-copy="skip">Skip to content</a>
-  <header class="site-header">
+  <header class="site-header profile-header">
     <div class="shell header-inner">
-      <div class="header-brand">
-        <label class="language-picker">
-          <span class="visually-hidden" data-copy="language">Language</span>
-          <span id="language-flag" aria-hidden="true">🇬🇧</span>
-          <select id="site-language">
-            <option lang="en" value="en">English</option>
-            <option lang="es" value="es">Español</option>
-            <option lang="fr" value="fr">Français</option>
-            <option lang="pt" value="pt">Português</option>
-            <option lang="it" value="it">Italiano</option>
-            <option lang="th" value="th">ไทย</option>
-            <option lang="vi" value="vi">Tiếng Việt</option>
-            <option lang="lo" value="lo">ລາວ</option>
-            <option lang="zh-CN" value="zh-CN">简体中文</option>
-            <option lang="ko" value="ko">한국어</option>
-            <option lang="ja" value="ja">日本語</option>
-          </select>
-        </label>
-        <h1 class="header-title"><a class="site-brand" href="/">Teacher Alex <em>Online</em></a></h1>
-      </div>
+      <label class="language-picker">
+        <span class="visually-hidden" data-copy="language">Language</span>
+        <span id="language-flag" aria-hidden="true">🇬🇧</span>
+        <select id="site-language">
+          <option lang="en" value="en">English</option>
+          <option lang="es" value="es">Español</option>
+          <option lang="fr" value="fr">Français</option>
+          <option lang="pt" value="pt">Português</option>
+          <option lang="it" value="it">Italiano</option>
+          <option lang="th" value="th">ไทย</option>
+          <option lang="vi" value="vi">Tiếng Việt</option>
+          <option lang="lo" value="lo">ລາວ</option>
+          <option lang="zh-CN" value="zh-CN">简体中文</option>
+          <option lang="ko" value="ko">한국어</option>
+          <option lang="ja" value="ja">日本語</option>
+        </select>
+      </label>
+      <h1 class="header-title"><a class="site-brand" href="/">Teacher Alex Online</a></h1>
       <div class="header-actions">
         <div id="header-guest" class="header-guest" hidden>
           <button type="button" id="header-signin" class="header-account-action">Sign in</button>
           <button type="button" id="header-signup" class="header-account-action">Sign up</button>
         </div>
-        <div id="header-credits" class="header-credits" hidden>
-          <span>Group class credits <strong id="header-group-credits">—</strong></span>
-          <span>Individual credits <strong id="header-individual-credits">—</strong></span>
-        </div>
+        <dl id="header-credits" class="header-credits" hidden>
+          <div class="credit-balance credit-group">
+            <dt>Group<span class="visually-hidden"> class credits</span></dt>
+            <dd id="header-group-credits">—</dd>
+          </div>
+          <div class="credit-balance credit-individual">
+            <dt>Individual<span class="visually-hidden"> credits</span></dt>
+            <dd id="header-individual-credits">—</dd>
+          </div>
+        </dl>
         <details id="header-account" class="header-account" hidden>
           <summary id="header-profile" class="header-profile" aria-label="My account">
             <span id="header-initials" aria-hidden="true"></span>
