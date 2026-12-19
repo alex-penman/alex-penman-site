@@ -355,11 +355,17 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
   color: var(--muted);
 }
 
-.about-more { margin-top: 8px; }
-.about-more summary { width: fit-content; color: var(--accent); cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 0.22em; }
-.about-more summary::-webkit-details-marker { display: none; }
-.about-more:not([open]) summary span:last-child,
-.about-more[open] summary span:first-child { display: none; }
+.about-toggle {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
 
 .qualifications {
   align-self: start;

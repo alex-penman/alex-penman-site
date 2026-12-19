@@ -117,3 +117,16 @@ introPlay.addEventListener('click', async () => {
   }
 });
 introVideo.addEventListener('playing', hideIntroPlay, { once: true });
+
+const aboutMore = document.getElementById('about-more');
+const aboutToggle = document.querySelector('.about-toggle');
+aboutToggle.addEventListener('click', () => {
+  const expanded = aboutMore.hidden;
+  aboutMore.hidden = !expanded;
+  aboutToggle.textContent = expanded ? 'hide' : 'show more';
+  aboutToggle.setAttribute('aria-expanded', String(expanded));
+  if (!expanded && aboutToggle.getBoundingClientRect().top < siteHeader.getBoundingClientRect().bottom) {
+    document.getElementById('about-alex').scrollIntoView();
+  }
+  queueSectionUpdate();
+});
