@@ -35,7 +35,7 @@ const commonZones = [
   ['Africa/Johannesburg', 'Johannesburg'],
   ['Asia/Dubai', 'Dubai'],
   ['Asia/Kolkata', 'Kolkata'],
-  ['Asia/Ho_Chi_Minh', 'Ho Chi Minh City'],
+  ['Asia/Ho_Chi_Minh', 'Indochina Time'],
   ['Asia/Singapore', 'Singapore'],
   ['Asia/Tokyo', 'Tokyo'],
   ['Australia/Perth', 'Perth'],
