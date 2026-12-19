@@ -615,15 +615,41 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
   text-align: left;
 }
 #booking #timezone::after { content: ' ▾'; }
-#timezone-dialog h2 { color: var(--accent-dark); font: 480 27px/1.15 var(--serif); }
-#timezone-dialog select {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
+#booking #timezone-dialog {
+  width: min(480px, calc(100% - 24px));
+  padding: clamp(16px, 4vw, 24px);
+  border-radius: 16px;
 }
-.timezone-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.timezone-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+#timezone-dialog h2 { color: var(--accent-dark); font: 480 clamp(24px, 4vw, 30px)/1.15 var(--serif); }
+#booking #timezone-cancel { flex: 0 0 44px; padding: 0; border-radius: 50%; background: var(--paper); font-size: 21px; }
+#timezone-dialog .timezone-search { margin-block: 14px 8px; font-weight: 650; }
+#timezone-search { background: var(--paper); color: var(--ink); }
+#timezone-options {
+  display: grid;
+  gap: 6px;
+  max-height: min(38dvh, 300px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+}
+#booking .timezone-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--paper);
+  text-align: left;
+}
+#booking .timezone-option[aria-current="true"] {
+  border-color: var(--accent);
+  background: var(--rail);
+  color: var(--accent-dark);
+  font-weight: 700;
+}
+.timezone-option small { display: block; margin-top: 3px; color: var(--muted); }
+.timezone-offset { flex-shrink: 0; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }

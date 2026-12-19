@@ -1,4 +1,4 @@
-import { calendarWeek } from './calendar-zone.js';
+import { calendarWeek, calendarZoneChoices, calendarZoneName, calendarZoneOffset, representativeZone } from './calendar-zone.js';
 import { createAuthClient } from '@neon/auth';
 import { AUTH_URL, DEFAULT_PRICES, LESSON_MINUTES, OFFERS, OWNER_EMAIL, formatUsd } from '../lib/config.js';
 import { groupCalendarEvent, lessonDate, lessonTime, lessonTimeline, lessonTitle, meetUrl } from './lesson-view.js';
@@ -62,14 +62,17 @@ root.innerHTML = `
 </div>
 <p id="booking-status" class="booking-status" role="status" aria-live="polite"></p>
 <dialog id="timezone-dialog" aria-labelledby="timezone-heading">
-  <form id="timezone-form">
+  <div class="timezone-heading">
     <h2 id="timezone-heading">Calendar time zone</h2>
-    <label>Time zone <select id="timezone-select"></select></label>
-    <div class="timezone-actions">
-      <button type="button" id="timezone-cancel">Cancel</button>
-      <button type="submit" class="primary">Apply</button>
-    </div>
-  </form>
+    <button type="button" id="timezone-cancel" aria-label="Close time zone picker">×</button>
+  </div>
+  <div id="timezone-device"></div>
+  <label class="timezone-search">Find a city
+    <input id="timezone-search" type="search" placeholder="e.g. Melbourne" autocomplete="off" autofocus>
+  </label>
+  <ul id="timezone-options" aria-label="Time zones"></ul>
+  <p id="timezone-empty" role="status" hidden>No matching cities.</p>
+  <p class="booking-note">GMT offsets are shown at the start of the displayed week.</p>
 </dialog>
 <dialog id="signin-dialog"><form id="signin-form"><button type="button" id="close-signin" class="dialog-close" aria-label="Close sign in">×</button><h2 id="auth-heading">Welcome back</h2><label id="name-label" hidden>Your name<input id="auth-name" autocomplete="name"></label><label id="email-label">Email<input id="auth-email" type="email" autocomplete="email" required></label><label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label><label id="otp-label" hidden>Verification code<input id="auth-otp" autocomplete="one-time-code" inputmode="numeric"></label><p id="auth-error" role="alert"></p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-toggle">Create an account</button><button type="button" id="forgot-password">Forgot password?</button></form></dialog>`;
 let authMode = 'signin';
@@ -170,43 +173,87 @@ async function loadAccount() {
 let calendar = null;
 let calendarMessage = '';
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const zoneNames = [...new Set([browserZone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [])])].sort();
-let calendarZone = browserZone;
+let preferredZone = null;
 try {
   const saved = localStorage.getItem('teacherAlexCalendarZone');
-  if (zoneNames.includes(saved)) calendarZone = saved;
+  if (saved) {
+    new Intl.DateTimeFormat(undefined, { timeZone: saved });
+    preferredZone = representativeZone(saved);
+  }
 } catch {}
+let calendarZone = preferredZone ?? browserZone;
 let timeOnly, dayOnly;
-const zoneLabel = zone => zone.replaceAll('_', ' ');
 
 function updateCalendarZone() {
   timeOnly = new Intl.DateTimeFormat(undefined, { timeZone: calendarZone, hour: 'numeric', minute: '2-digit' });
   dayOnly = new Intl.DateTimeFormat(undefined, { timeZone: calendarZone, weekday: 'short', month: 'short', day: 'numeric' });
-  $('timezone').textContent = 'Times shown in ' + zoneLabel(calendarZone);
 }
 
 const zoneDialog = $('timezone-dialog');
-const zoneSelect = $('timezone-select');
-zoneSelect.append(new Option('Use device time zone (' + zoneLabel(browserZone) + ')', ''));
-for (const zone of zoneNames) zoneSelect.append(new Option(zoneLabel(zone), zone));
-$('timezone').onclick = () => {
-  zoneSelect.value = calendarZone === browserZone ? '' : calendarZone;
-  zoneDialog.showModal();
-};
-$('timezone-cancel').onclick = () => zoneDialog.close();
-$('timezone-form').onsubmit = event => {
-  event.preventDefault();
-  const zone = zoneSelect.value || browserZone;
+const zoneSearch = $('timezone-search');
+
+function chooseCalendarZone(zone) {
+  preferredZone = zone;
   zoneDialog.close();
   try {
-    if (zoneSelect.value) localStorage.setItem('teacherAlexCalendarZone', zone);
+    if (zone) localStorage.setItem('teacherAlexCalendarZone', zone);
     else localStorage.removeItem('teacherAlexCalendarZone');
   } catch {}
-  if (zone === calendarZone) return;
-  calendarZone = zone;
+  const nextZone = zone ?? browserZone;
+  if (nextZone === calendarZone) return;
+  calendarZone = nextZone;
   updateCalendarZone();
   loadTimes();
+}
+
+function zoneOption(zone, date) {
+  const button = document.createElement('button');
+  const name = document.createElement('span');
+  const offset = document.createElement('span');
+  const city = calendarZoneName(zone ?? browserZone);
+  button.type = 'button';
+  button.className = 'timezone-option';
+  name.textContent = zone ? city : 'Use device time zone';
+  offset.className = 'timezone-offset';
+  offset.textContent = calendarZoneOffset(zone ?? browserZone, date);
+  if (!zone) {
+    const detail = document.createElement('small');
+    detail.textContent = city;
+    name.append(detail);
+  }
+  if (zone === preferredZone) {
+    button.setAttribute('aria-current', 'true');
+  }
+  button.append(name, offset);
+  button.onclick = () => chooseCalendarZone(zone);
+  return button;
+}
+
+function renderZoneOptions() {
+  const date = calendarWeek(calendarZone, week)[0];
+  const options = calendarZoneChoices(zoneSearch.value, preferredZone).map(zone => {
+    const item = document.createElement('li');
+    item.append(zoneOption(zone, date));
+    return item;
+  });
+  $('timezone-options').replaceChildren(...options);
+  $('timezone-options').scrollTop = 0;
+  $('timezone-empty').hidden = options.length > 0;
+}
+
+$('timezone').onclick = () => {
+  zoneSearch.value = '';
+  $('timezone-device').replaceChildren(zoneOption(null, calendarWeek(calendarZone, week)[0]));
+  renderZoneOptions();
+  zoneDialog.showModal();
 };
+zoneSearch.oninput = renderZoneOptions;
+zoneSearch.onkeydown = event => {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  zoneDialog.close();
+};
+$('timezone-cancel').onclick = () => zoneDialog.close();
 
 const headerPhoto = $('header-photo');
 headerPhoto.addEventListener('error', () => { headerPhoto.hidden = true; });
@@ -377,6 +424,9 @@ function calendarEntry(entry, day) {
 function renderCalendar() {
   const grid = $('weekly-calendar');
   const days = calendarWeek(calendarZone, week);
+  const offset = calendarZoneOffset(calendarZone, days[0]);
+  $('timezone').textContent = calendarZoneName(calendarZone) + ' · ' + offset;
+  $('timezone').setAttribute('aria-label', 'Calendar time zone: ' + $('timezone').textContent);
   $('calendar-title').textContent = dayOnly.format(days[0]) + ' – ' + dayOnly.format(days[6]);
   $('calendar-status').textContent = calendarMessage;
   grid.replaceChildren();
