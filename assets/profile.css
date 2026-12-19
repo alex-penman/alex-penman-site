@@ -417,7 +417,7 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
   padding: clamp(15px, 2.4vw, 28px);
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: var(--card);
+  background: #f1f4eb;
   box-shadow: none;
 }
 
