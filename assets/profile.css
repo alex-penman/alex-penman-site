@@ -413,35 +413,63 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
 .availability-intro { margin-bottom: 20px; }
 
 #booking {
-  padding: clamp(14px, 2.3vw, 28px);
+  container-type: inline-size;
+  padding: clamp(15px, 2.4vw, 28px);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--card);
+  box-shadow: none;
 }
 
-#booking .booking-head { flex-wrap: wrap; padding-bottom: 13px; }
-#booking .calendar-toolbar { gap: 8px 20px; margin: 0; }
+#booking .booking-head { padding-bottom: 14px; }
+#booking .calendar-toolbar { gap: 8px 20px; margin: 0; color: var(--muted); font-size: 13px; }
 .calendar-toolbar p { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.calendar-toolbar strong { color: var(--ink); }
 .calendar-toolbar p::before {
   width: 9px;
   height: 9px;
   margin-inline-end: 3px;
-  border: 1px solid #a3bcd3;
+  border: 1px solid #9ab4ce;
   border-radius: 50%;
-  background: #dfedf9;
+  background: #deebfa;
   content: "";
 }
 
-.calendar-toolbar .group-rate::before { border-color: #d49992; background: #f9dfdc; }
-#booking .calendar-navigation { justify-content: space-between; }
-#booking .calendar-week h3 { background: var(--paper); font: 400 clamp(19px, 2.4vw, 25px)/1.1 var(--serif); }
-#booking .calendar-week button { min-width: 44px; }
-#booking .calendar-scroll { scroll-snap-type: x proximity; }
-#booking .weekly-calendar { min-width: 720px; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
-#booking .weekly-calendar section { min-width: 0; scroll-snap-align: start; gap: 6px; }
-#booking .weekly-calendar h4 { margin-bottom: 4px; font: 650 13px/1.25 var(--sans); }
-#booking .calendar-entry { padding: 8px; border-radius: 8px; font-size: 12px; }
+.calendar-toolbar .group-rate::before { border-color: #ce938b; background: #f8dcd7; }
+#booking .calendar-navigation { justify-content: space-between; gap: 8px 14px; margin: 16px 0; }
+#booking .calendar-week h3 { padding: 0; background: transparent; color: var(--accent-dark); font: 480 clamp(15px, 2vw, 24px)/1.2 var(--serif); }
+#booking .calendar-week button { padding: 4px; min-width: 44px; border-radius: 50%; }
+#booking .calendar-scroll { padding: 0; }
+#booking .weekly-calendar { min-width: 0; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: start; }
+#booking .weekly-calendar section { min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); gap: 6px; }
+#booking .weekly-calendar h4 { margin: 0 0 3px; color: var(--accent-dark); font: 500 15px/1.2 var(--serif); }
+#booking .calendar-empty { margin: 0; color: var(--muted); font-size: 12px; }
+#booking .calendar-entry {
+  padding: 7px 8px;
+  border: 1px solid var(--slot-border);
+  border-radius: 8px;
+  background: var(--slot-bg);
+  color: var(--slot-ink);
+  font-size: 12px;
+}
+#booking .calendar-entry strong { font-size: 13px; }
 #booking .calendar-entry span { white-space: normal; }
+#booking .cal-open { --slot-border: #c3d6e8; --slot-bg: #f0f6fc; --slot-ink: #254e75; }
+#booking .cal-group { --slot-border: #e8c0b9; --slot-bg: #fdf1ee; --slot-ink: #7b302c; }
+#booking .calendar-entry:hover:not(:disabled),
+#booking .calendar-entry[aria-pressed="true"] { border-color: var(--slot-ink); }
+#booking .calendar-entry[aria-pressed="true"] { background: #deebfa; }
+
+@container (max-width: 790px) {
+  #booking .weekly-calendar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 510px) {
+  #booking .weekly-calendar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #booking .weekly-calendar .calendar-day-empty { display: none; }
+}
+@container (max-width: 300px) {
+  #booking .weekly-calendar { grid-template-columns: minmax(0, 1fr); }
+}
 
 .site-footer { padding-block: 23px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 
@@ -485,7 +513,6 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
 
   .section-nav a[aria-current="location"] { border-bottom-color: var(--accent); background: transparent; }
   .section-nav a:focus-visible { outline-offset: -3px; }
-  #booking .weekly-calendar { min-width: 765px; }
 }
 
 @media (max-width: 760px) {
@@ -511,7 +538,6 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
   .qualifications { padding: 18px; }
   .method-grid { gap: 9px; margin-top: 18px; }
   #booking .calendar-toolbar p { font-size: 13px; }
-  #booking .calendar-navigation { gap: 8px; margin-block: 15px; }
 }
 
 @media (max-width: 420px) {

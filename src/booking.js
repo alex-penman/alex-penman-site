@@ -310,7 +310,7 @@ function calendarEntry(entry, day) {
   if (group) {
     const minutes = Math.round((Date.parse(entry.ends_at) - Date.parse(entry.starts_at)) / 60_000);
     const price = !booked && user && details ? (free ? ' · Free' : ' · ' + formatUsd(config?.prices?.groupCents ?? DEFAULT_PRICES.groupCents)) : '';
-    if (minutes !== LESSON_MINUTES) text.textContent += ` · ${minutes} min`;
+    text.textContent += ` · ${minutes} min`;
     const label = (booked ? 'Group class booked' : 'Group class') + ' · ' + seats + ' left · ' + day + ' ' + time + ` · ${minutes} min` + price;
     button.setAttribute('aria-label', label);
     button.title = label;
@@ -358,6 +358,13 @@ function renderCalendar() {
       if (start < days[index] || start >= days[index + 1]) continue;
       column.append(calendarEntry(entry, day));
       hasOpenings = true;
+    }
+    if (column.childElementCount === 1 && calendar && groups && !calendarMessage) {
+      column.classList.add('calendar-day-empty');
+      const note = document.createElement('p');
+      note.className = 'calendar-empty';
+      note.textContent = 'No times';
+      column.append(note);
     }
     grid.append(column);
   }
@@ -473,7 +480,7 @@ try {
   $('intro-group-price').textContent = group;
   $('intro-rates').hidden = false;
   $('individual-rate').textContent = `· ${LESSON_MINUTES} min · ${individual}`;
-  $('group-rate').textContent = `· ${LESSON_MINUTES} min · First lesson free, then ${group}`;
+  $('group-rate').textContent = `· First lesson free, then ${group}`;
 } catch { config = { ready: false, tax: false }; }
 render();
 try { const session = await auth.getSession(); user = session.data?.user || null; } catch {}
