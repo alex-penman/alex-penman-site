@@ -304,13 +304,16 @@ function calendarEntry(entry, day) {
   const text = document.createElement('span');
   const free = details?.groupTrialUsed === false;
   const seats = group ? entry.remaining + (entry.remaining === 1 ? ' seat' : ' seats') : '';
-  text.textContent = group ? (booked ? 'Booked · ' : 'Group · ') + seats + ' left' : 'Book';
+  text.textContent = group ? (booked ? 'Booked' : 'Group') : 'Book';
   button.append(clock, text);
   button.disabled = booked || busy || !config?.ready || (group && !!user && !details);
   if (group) {
     const minutes = Math.round((Date.parse(entry.ends_at) - Date.parse(entry.starts_at)) / 60_000);
     const price = !booked && user && details ? (free ? ' · Free' : ' · ' + formatUsd(config?.prices?.groupCents ?? DEFAULT_PRICES.groupCents)) : '';
-    text.textContent += ` · ${minutes} min`;
+    const remaining = document.createElement('span');
+    remaining.className = 'calendar-seats';
+    remaining.textContent = seats + ' left';
+    button.append(remaining);
     const label = (booked ? 'Group class booked' : 'Group class') + ' · ' + seats + ' left · ' + day + ' ' + time + ` · ${minutes} min` + price;
     button.setAttribute('aria-label', label);
     button.title = label;
@@ -480,7 +483,7 @@ try {
   $('intro-group-price').textContent = group;
   $('intro-rates').hidden = false;
   $('individual-rate').textContent = `· ${LESSON_MINUTES} min · ${individual}`;
-  $('group-rate').textContent = `· First lesson free, then ${group}`;
+  $('group-rate').textContent = `· ${LESSON_MINUTES} min · First lesson free, then ${group}`;
 } catch { config = { ready: false, tax: false }; }
 render();
 try { const session = await auth.getSession(); user = session.data?.user || null; } catch {}

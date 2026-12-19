@@ -454,6 +454,7 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
 }
 #booking .calendar-entry strong { font-size: 13px; }
 #booking .calendar-entry span { white-space: normal; }
+#booking .calendar-seats { flex-basis: 100%; }
 #booking .cal-open { --slot-border: #c3d6e8; --slot-bg: #f0f6fc; --slot-ink: #254e75; }
 #booking .cal-group { --slot-border: #e8c0b9; --slot-bg: #fdf1ee; --slot-ink: #7b302c; }
 #booking .calendar-entry:hover:not(:disabled),
