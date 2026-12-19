@@ -23,7 +23,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && action === 'calendar') {
       return res.json(await availability(req.query.start, OFFERS.single.minutes, true));
     }
-    if (req.method === 'GET' && action === 'availability') return res.json({ slots: await availability(req.query.start, OFFERS.single.minutes) });
+    if (req.method === 'GET' && action === 'availability') return res.json({ slots: await availability(req.query.start, OFFERS.single.minutes, false, req.query.end) });
     if (req.method === 'GET' && action === 'group-classes') return res.json({ classes: await groupClasses() });
     stage = 'authenticate';
     const user = await authenticate(req, { admin: action.startsWith('admin'), verified: action !== 'account' });

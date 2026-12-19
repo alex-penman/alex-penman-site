@@ -1,3 +1,4 @@
+import { calendarWeek } from './calendar-zone.js';
 import { createAuthClient } from '@neon/auth';
 import { AUTH_URL, DEFAULT_PRICES, LESSON_MINUTES, OFFERS, OWNER_EMAIL, formatUsd } from '../lib/config.js';
 import { groupCalendarEvent, lessonDate, lessonTime, lessonTimeline, lessonTitle, meetUrl } from './lesson-view.js';
@@ -51,7 +52,7 @@ root.innerHTML = `
     <h3 id="calendar-title">Weekly calendar</h3>
     <button id="next-week" aria-label="Next week">›</button>
   </div>
-  <p class="booking-note" id="timezone"></p>
+  <button type="button" id="timezone" aria-haspopup="dialog"></button>
 </div>
 <div class="calendar-scroll" tabindex="0" aria-label="Weekly booking calendar">
   <div id="weekly-calendar" class="weekly-calendar"></div>
@@ -60,6 +61,16 @@ root.innerHTML = `
 <div id="individual-booking"><div class="booking-checkout" id="booking-checkout" hidden><div><strong id="selection-summary"></strong><p class="booking-note" id="tax-note"></p></div><div class="checkout-buttons"><button id="redeem-credit" hidden>Use 1 credit</button><button id="pay-button" class="primary">Sign in to book</button></div></div>
 </div>
 <p id="booking-status" class="booking-status" role="status" aria-live="polite"></p>
+<dialog id="timezone-dialog" aria-labelledby="timezone-heading">
+  <form id="timezone-form">
+    <h2 id="timezone-heading">Calendar time zone</h2>
+    <label>Time zone <select id="timezone-select"></select></label>
+    <div class="timezone-actions">
+      <button type="button" id="timezone-cancel">Cancel</button>
+      <button type="submit" class="primary">Apply</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="signin-dialog"><form id="signin-form"><button type="button" id="close-signin" class="dialog-close" aria-label="Close sign in">×</button><h2 id="auth-heading">Welcome back</h2><label id="name-label" hidden>Your name<input id="auth-name" autocomplete="name"></label><label id="email-label">Email<input id="auth-email" type="email" autocomplete="email" required></label><label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label><label id="otp-label" hidden>Verification code<input id="auth-otp" autocomplete="one-time-code" inputmode="numeric"></label><p id="auth-error" role="alert"></p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-toggle">Create an account</button><button type="button" id="forgot-password">Forgot password?</button></form></dialog>`;
 let authMode = 'signin';
 const verificationCallback = new URL(location.pathname, location.origin);
@@ -158,15 +169,44 @@ async function loadAccount() {
 }
 let calendar = null;
 let calendarMessage = '';
-const timeOnly = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-const dayOnly = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const zoneNames = [...new Set([browserZone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [])])].sort();
+let calendarZone = browserZone;
+try {
+  const saved = localStorage.getItem('teacherAlexCalendarZone');
+  if (zoneNames.includes(saved)) calendarZone = saved;
+} catch {}
+let timeOnly, dayOnly;
+const zoneLabel = zone => zone.replaceAll('_', ' ');
 
-function dayAt(index) {
-  const day = new Date();
-  day.setHours(0, 0, 0, 0);
-  day.setDate(day.getDate() + week * 7 + index);
-  return day;
+function updateCalendarZone() {
+  timeOnly = new Intl.DateTimeFormat(undefined, { timeZone: calendarZone, hour: 'numeric', minute: '2-digit' });
+  dayOnly = new Intl.DateTimeFormat(undefined, { timeZone: calendarZone, weekday: 'short', month: 'short', day: 'numeric' });
+  $('timezone').textContent = 'Times shown in ' + zoneLabel(calendarZone);
 }
+
+const zoneDialog = $('timezone-dialog');
+const zoneSelect = $('timezone-select');
+zoneSelect.append(new Option('Use device time zone (' + zoneLabel(browserZone) + ')', ''));
+for (const zone of zoneNames) zoneSelect.append(new Option(zoneLabel(zone), zone));
+$('timezone').onclick = () => {
+  zoneSelect.value = calendarZone === browserZone ? '' : calendarZone;
+  zoneDialog.showModal();
+};
+$('timezone-cancel').onclick = () => zoneDialog.close();
+$('timezone-form').onsubmit = event => {
+  event.preventDefault();
+  const zone = zoneSelect.value || browserZone;
+  zoneDialog.close();
+  try {
+    if (zoneSelect.value) localStorage.setItem('teacherAlexCalendarZone', zone);
+    else localStorage.removeItem('teacherAlexCalendarZone');
+  } catch {}
+  if (zone === calendarZone) return;
+  calendarZone = zone;
+  updateCalendarZone();
+  loadTimes();
+};
 
 const headerPhoto = $('header-photo');
 headerPhoto.addEventListener('error', () => { headerPhoto.hidden = true; });
@@ -336,7 +376,7 @@ function calendarEntry(entry, day) {
 
 function renderCalendar() {
   const grid = $('weekly-calendar');
-  const days = Array.from({ length: 8 }, (_, index) => +dayAt(index));
+  const days = calendarWeek(calendarZone, week);
   $('calendar-title').textContent = dayOnly.format(days[0]) + ' – ' + dayOnly.format(days[6]);
   $('calendar-status').textContent = calendarMessage;
   grid.replaceChildren();
@@ -428,7 +468,9 @@ async function loadTimes() {
   render();
   if (config?.ready === false) return;
   try {
-    const result = await api('availability&start=' + encodeURIComponent(dayAt(0).toISOString()));
+    const days = calendarWeek(calendarZone, week);
+    const query = new URLSearchParams({ start: new Date(days[0]).toISOString(), end: new Date(days[7]).toISOString() });
+    const result = await api('availability&' + query);
     if (request !== timesRequest) return;
     calendar = result;
     calendarMessage = '';
@@ -472,7 +514,7 @@ async function purchase(useCredit) {
   }
 }
 $('pay-button').onclick=()=>purchase(false);$('redeem-credit').onclick=()=>purchase(true);
-$('timezone').textContent='Times shown in '+Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ');
+updateCalendarZone();
 const calendarLoads = Promise.all([loadTimes(), loadGroups()]);
 try {
   config = await api('config');
