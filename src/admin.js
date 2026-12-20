@@ -1,10 +1,18 @@
+import { createTimezonePicker } from './timezone-picker.js';
 import { createAuthClient } from '@neon/auth';
 import { AppError, AUTH_URL, DEFAULT_PRICES, OFFERS } from '../lib/config.js';
-import { lessonDate, lessonTime, lessonTimeline, lessonTitle, meetUrl } from './lesson-view.js';
+import { lessonDate as renderLessonDate, lessonTimeline, lessonTitle, meetUrl } from './lesson-view.js';
 
 const auth = createAuthClient(AUTH_URL);
 const $ = id => document.getElementById(id);
-const zone = lessonTime.resolvedOptions().timeZone.replaceAll('_', ' ');
+const picker = createTimezonePicker([$('directory-zone'), $('groups-zone')], {
+  onChange: () => {
+    for (const time of document.querySelectorAll('#admin-controls time[datetime]')) {
+      time.textContent = lessonDate(time.dateTime).textContent;
+    }
+  },
+});
+const lessonDate = value => renderLessonDate(value, picker.zone);
 const currency = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'USD', currencyDisplay: 'code' });
 const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -152,8 +160,10 @@ async function showStudent(authId, request) {
   const { student, credits, groupCredits, orders, ledger } = data;
   const { upcoming, past } = lessonTimeline(data);
   $('student-title').textContent = student.name?.trim() || student.email;
-  $('student-record-status').textContent = (student.name?.trim() ? student.email + ' · ' : '') +
-    (student.verified ? 'Times shown in ' + zone : 'Email unverified');
+  $('student-record-status').textContent = [
+    student.name?.trim() ? student.email : '',
+    student.verified ? '' : 'Email unverified',
+  ].filter(Boolean).join(' · ');
   const stats = el('dl', undefined, 'teacher-stats');
   stats.append(
     field('Next lesson', upcoming[0] ? lessonDate(upcoming[0].starts_at) : 'None scheduled'),
@@ -213,7 +223,7 @@ async function showRoster(classId, request) {
   $('group-roster-status').textContent = '';
   const heading = el('div', undefined, 'teacher-roster-header');
   const description = el('div');
-  description.append(el('strong', lessonTitle({ ...group, kind: 'group' })), el('p', lessonTime.format(new Date(group.starts_at)) + ' · ' + zone, 'teacher-meta'));
+  description.append(el('strong', lessonTitle({ ...group, kind: 'group' })), lessonDate(group.starts_at));
   heading.append(description);
   if (Date.parse(group.ends_at) > Date.now()) heading.append(meetingLink(group.meeting_url));
   const stats = el('dl', undefined, 'teacher-stats');
@@ -365,7 +375,11 @@ $('group-form').onsubmit = async event => {
       capacity: Number($('group-capacity').value),
       meetingUrl: $('group-meeting').value,
     } });
-    $('group-skipped').replaceChildren(...result.skipped.map(slot => el('li', slot.label + ' · ' + lessonTime.format(new Date(slot.start)))));
+    $('group-skipped').replaceChildren(...result.skipped.map(slot => {
+      const row = el('li', slot.label + ' · ');
+      row.append(lessonDate(slot.start));
+      return row;
+    }));
     $('group-status').textContent = result.scheduled + (result.scheduled === 1 ? ' class scheduled.' : ' classes scheduled.') +
       (result.skipped.length ? ' ' + result.skipped.length + ' skipped because of conflicts or existing classes.' : '');
     if (!$('groups').hidden) await showView();
@@ -389,8 +403,6 @@ try {
   }
   $('setup-status').textContent = data.missing.length ? 'Deployment settings still needed: ' + data.missing.join(', ') :
     data.calendarReady ? 'Google Calendar connected.' : 'Connect Google Calendar to open availability.';
-  $('directory-zone').textContent = 'Times shown in ' + zone;
-  $('groups-zone').textContent = 'Times shown in ' + zone;
   $('teacher-access').hidden = true;
   $('admin-controls').hidden = false;
   window.addEventListener('hashchange', () => showView(true));

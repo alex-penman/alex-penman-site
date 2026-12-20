@@ -19,10 +19,11 @@ export function lessonTitle(lesson) {
   return lesson.kind === 'group' ? subject + ' group class' : 'One-to-one ' + subject + ' lesson';
 }
 
-export function lessonDate(value) {
+export function lessonDate(value, timeZone) {
   const time = document.createElement('time');
   time.dateTime = value;
-  time.textContent = lessonTime.format(new Date(value));
+  const formatter = timeZone ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone }) : lessonTime;
+  time.textContent = formatter.format(new Date(value));
   return time;
 }
 
