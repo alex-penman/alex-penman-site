@@ -29,7 +29,7 @@
 .teacher-directory, .teacher-panel { border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .teacher-directory-grid {
   display: grid;
-  grid-template-columns: minmax(140px, 1.65fr) repeat(2, minmax(106px, 1fr)) minmax(76px, .65fr) minmax(74px, .6fr);
+  grid-template-columns: minmax(140px, 1.65fr) repeat(2, minmax(106px, 1fr)) minmax(76px, .65fr) minmax(67px, .6fr) minmax(69px, .6fr);
   align-items: center;
   gap: 10px 14px;
   padding: 13px 16px;
@@ -82,7 +82,7 @@
 #setup-status { margin: 0 0 12px; }
 #connection-status { margin-top: 8px; }
 @media (max-width: 1000px) {
-  .teacher-directory-grid { grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(96px, 1fr)) minmax(0, .75fr) minmax(0, .7fr); }
+  .teacher-directory-grid { grid-template-columns: minmax(130px, 1.5fr) repeat(2, minmax(86px, 1fr)) repeat(3, minmax(65px, .7fr)); }
 }
 @media (max-width: 720px) {
   .teacher-search { grid-template-columns: minmax(0, 1fr) auto; }
@@ -95,4 +95,25 @@
   .teacher-directory-grid .teacher-field-label { position: static; width: auto; height: auto; white-space: normal; clip-path: none; }
   .teacher-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .teacher-stats > :first-child { grid-column: 1 / -1; }
+}
+
+#student-dialog {
+  width: min(520px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(16px, 4vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+}
+#student-dialog::backdrop { background: #17202a88; }
+#student-dialog-title { font-size: clamp(26px, 4vw, 34px); }
+.student-contact-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.student-attendance-fields { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
+.student-attendance-fields legend { font-size: 14px; font-weight: 650; color: var(--accent-dark); }
+.student-lesson-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 9px; }
+.student-lesson-row button { padding-inline: 13px; }
+.student-dialog-actions { justify-content: flex-end; }
+@media (max-width: 440px) {
+  .student-contact-fields { grid-template-columns: minmax(0, 1fr); }
 }

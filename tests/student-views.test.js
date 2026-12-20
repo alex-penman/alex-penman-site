@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import bookingApi from '../api/booking.js';
+import { studentInput } from '../lib/student-records.js';
 import { groupCalendarEvent, lessonTimeline, meetUrl } from '../src/lesson-view.js';
 
 const group = {
@@ -37,15 +38,28 @@ test('real Meet links are offered to students and placeholder rooms are excluded
   assert.ok(calendar.includes('URL:' + url + '\r\n'));
 });
 
-test('new teacher endpoints reject an anonymous student directory or roster request', async () => {
-  for (const action of ['admin-students', 'admin-student', 'admin-group-roster']) {
+test('teacher reads and student writes require a signed-in session', async () => {
+  for (const [method, action] of [
+    ['GET', 'admin-students'], ['GET', 'admin-student'], ['GET', 'admin-group-roster'], ['POST', 'admin-student'],
+  ]) {
     const response = {
       setHeader() {},
       status(value) { this.statusCode = value; return this; },
       json(value) { this.body = value; return this; },
     };
-    await bookingApi({ method: 'GET', query: { action }, headers: {} }, response);
+    await bookingApi({ method, query: { action }, headers: {} }, response);
     assert.equal(response.statusCode, 401);
     assert.deepEqual(response.body, { error: 'Please sign in to continue.' });
   }
+});
+
+test('student records only require a name and reject invalid credit counts or attendance dates', () => {
+  const operationId = '42281c7e-aa90-4f00-a83a-771bbb2651cb';
+  const input = { name: ' Alex ', operationId };
+  assert.deepEqual(studentInput(input), {
+    id: undefined, operationId, name: 'Alex', email: null, phone: null, units: 0, lessons: [],
+  });
+  assert.throws(() => studentInput({ ...input, name: ' ' }), { status: 400 });
+  assert.throws(() => studentInput({ ...input, credits: -1 }), { status: 400 });
+  assert.throws(() => studentInput({ ...input, lessons: [{ date: '2025-02-29', kind: 'group' }] }, Date.parse('2026-12-20')), { status: 400 });
 });

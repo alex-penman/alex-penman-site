@@ -6,6 +6,7 @@ import { calendarReady, oauthStart } from '../lib/google.js';
 import { validateSchedule } from '../lib/schedule.js';
 import { groupAccount, groupClasses, groupStorageReady, reserveGroupSeat, scheduleGroup } from '../lib/groups.js';
 import { teacherGroupRoster, teacherStudent, teacherStudents } from '../lib/teacher.js';
+import { saveStudent } from '../lib/student-records.js';
 import { lessonPrices, savePrices } from '../lib/pricing.js';
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -35,6 +36,7 @@ export default async function handler(req, res) {
       if (typeof req.body?.useTrial !== 'boolean') throw new AppError('Choose how to book this class.');
       return res.json(await reserveGroupSeat(user, req.body.classId, stripeClient(), req.body.useTrial, req.body.expectedCents));
     }
+    if (req.method === 'POST' && action === 'admin-student') return res.json(await saveStudent(req.body));
     if (req.method === 'GET' && action === 'admin-students') return res.json(await teacherStudents(req.query));
     if (req.method === 'GET' && action === 'admin-student') return res.json(await teacherStudent(req.query.id));
     if (req.method === 'GET' && action === 'admin-group-roster') return res.json(await teacherGroupRoster(req.query.id));

@@ -36,10 +36,13 @@
       <section id="students" class="teacher-view" aria-labelledby="students-title">
         <div class="teacher-heading">
           <h1 id="students-title" class="section-title" tabindex="-1">Students</h1>
-          <button type="button" id="directory-zone" class="button button-outline timezone-trigger" aria-haspopup="dialog"></button>
+          <div class="teacher-row-actions">
+            <button type="button" id="add-student" class="button button-dark" aria-haspopup="dialog">Add student</button>
+            <button type="button" id="directory-zone" class="button button-outline timezone-trigger" aria-haspopup="dialog"></button>
+          </div>
         </div>
         <form id="student-search" class="teacher-search">
-          <label>Find a student <input type="search" id="student-query" maxlength="120" placeholder="Name or email"></label>
+          <label>Find a student <input type="search" id="student-query" maxlength="120" placeholder="Name, email or phone"></label>
           <label>Show
             <select id="student-filter">
               <option value="all">All students</option>
@@ -52,7 +55,7 @@
         <p id="student-search-status" class="teacher-meta" role="status"></p>
         <div class="teacher-directory" id="student-directory" hidden>
           <div class="teacher-directory-labels teacher-directory-grid" aria-hidden="true">
-            <span>Student</span><span>Next lesson</span><span>Previous lesson</span><span>Individual credits</span><span>Group trial</span>
+            <span>Student</span><span>Next lesson</span><span>Last lesson</span><span>Individual credits</span><span>Group trial</span><span>Registered</span>
           </div>
           <ul class="teacher-list" id="student-results" aria-label="Students"></ul>
         </div>
@@ -153,5 +156,39 @@
       </section>
     </div>
   </main>
+  <dialog id="student-dialog" class="teacher-view" aria-labelledby="student-dialog-title">
+    <form id="student-form" class="teacher-form">
+      <h2 id="student-dialog-title" class="section-title">Add student</h2>
+      <label>Name <input id="student-name" name="name" required maxlength="120" autocomplete="off" autofocus></label>
+      <div class="student-contact-fields">
+        <label>Email <input id="student-email" name="email" type="email" maxlength="254" autocomplete="off"></label>
+        <label>Phone number <input id="student-phone" name="phone" type="tel" maxlength="40" autocomplete="off"></label>
+      </div>
+      <p class="teacher-meta">Use the student’s site email to match their registration.</p>
+      <label><span id="student-credit-label">Starting individual credits</span>
+        <input id="student-credits" name="credits" type="number" min="0" max="32767" step="1" placeholder="0" aria-describedby="student-credit-note">
+      </label>
+      <p id="student-credit-note" class="teacher-meta"></p>
+      <fieldset class="student-attendance-fields">
+        <legend>Past lessons</legend>
+        <div id="student-lesson-rows"></div>
+        <button type="button" class="button button-outline" id="student-add-lesson">Add a past lesson</button>
+      </fieldset>
+      <p id="student-save-status" class="teacher-meta" role="status" aria-live="polite"></p>
+      <div class="teacher-row-actions student-dialog-actions">
+        <button type="button" class="button button-outline" id="student-cancel">Cancel</button>
+        <button type="submit" class="button button-dark" id="student-save">Add student</button>
+      </div>
+    </form>
+  </dialog>
+  <template id="student-lesson-template">
+    <div class="student-lesson-row">
+      <label>Lesson date <input name="lesson-date" type="date"></label>
+      <label>Type
+        <select name="lesson-kind" aria-label="Lesson type"><option value="individual">One-to-one</option><option value="group">Group</option></select>
+      </label>
+      <button type="button" class="button button-outline" aria-label="Remove this lesson">×</button>
+    </div>
+  </template>
 </body>
 </html>

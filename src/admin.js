@@ -7,7 +7,7 @@ const auth = createAuthClient(AUTH_URL);
 const $ = id => document.getElementById(id);
 const picker = createTimezonePicker([$('directory-zone'), $('groups-zone')], {
   onChange: () => {
-    for (const time of document.querySelectorAll('#admin-controls time[datetime]')) {
+    for (const time of document.querySelectorAll('#admin-controls time[datetime*="T"]')) {
       time.textContent = lessonDate(time.dateTime).textContent;
     }
   },
@@ -66,8 +66,10 @@ function field(label, value, className) {
 function person(student) {
   const item = el('div', undefined, 'teacher-person');
   const name = student.name?.trim() || student.email || 'Removed account';
-  item.append(student.auth_id ? link(name, '#student/' + student.auth_id) : el('strong', name));
+  const id = student.id ?? student.auth_id;
+  item.append(id ? link(name, '#student/' + id) : el('strong', name));
   if (student.email && student.email !== name) item.append(el('span', student.email, 'teacher-meta'));
+  if (student.phone) item.append(el('span', student.phone, 'teacher-meta'));
   if (student.verified === false) item.append(el('span', 'Email unverified', 'teacher-meta'));
   return item;
 }
@@ -109,6 +111,19 @@ function readError(error, status) {
 }
 
 let directoryPage = 1;
+function recordedDate(date) {
+  const time = el('time', new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date)));
+  time.dateTime = date;
+  return time;
+}
+
+function lastLesson(student) {
+  const { last_recorded_on: recorded, last_lesson_at: booked } = student;
+  const bookedDay = booked && new Intl.DateTimeFormat('en-CA', { dateStyle: 'short', timeZone: picker.zone }).format(new Date(booked));
+  if (recorded && (!bookedDay || recorded > bookedDay)) return recordedDate(recorded);
+  return booked ? lessonDate(booked) : '—';
+}
+
 async function showStudents(request) {
   const search = $('student-query').value.trim();
   const filter = $('student-filter').value;
@@ -120,17 +135,18 @@ async function showStudents(request) {
   });
   if (request !== viewRequest) return;
   $('student-search-status').textContent = students.length ? '' :
-    search || filter !== 'all' ? 'No students match these filters.' : 'No student accounts yet.';
+    search || filter !== 'all' ? 'No students match these filters.' : 'No students yet.';
   $('student-directory').hidden = students.length === 0;
   $('student-results').replaceChildren(...students.map(student => {
     const row = el('li', undefined, 'teacher-directory-grid');
     row.append(person(student));
     const facts = el('dl', undefined, 'teacher-directory-fields');
     facts.append(
-      field('Next lesson', student.next_lesson_at ? lessonDate(student.next_lesson_at) : student.last_lesson_at ? 'None scheduled' : 'No lessons yet', 'teacher-field-label'),
-      field('Previous lesson', student.last_lesson_at ? lessonDate(student.last_lesson_at) : '—', 'teacher-field-label'),
+      field('Next lesson', student.next_lesson_at ? lessonDate(student.next_lesson_at) : student.last_lesson_at || student.last_recorded_on ? 'None scheduled' : 'No lessons yet', 'teacher-field-label'),
+      field('Last lesson', lastLesson(student), 'teacher-field-label'),
       field('Individual credits', String(student.credits), 'teacher-field-label'),
-      field('Group trial', trial(student.group_trial_available), 'teacher-field-label'),
+      field('Group trial', student.registered ? trial(student.group_trial_available) : '—', 'teacher-field-label'),
+      field('Registered', student.registered ? 'Yes' : 'No', 'teacher-field-label'),
     );
     row.append(facts);
     return row;
@@ -157,24 +173,30 @@ async function showStudent(authId, request) {
   $('student-title').textContent = 'Student';
   const data = await api('admin-student', { params: { id: authId } });
   if (request !== viewRequest) return;
-  const { student, credits, groupCredits, orders, ledger } = data;
+  const { student, credits, groupCredits, orders, ledger, attendance } = data;
   const { upcoming, past } = lessonTimeline(data);
   $('student-title').textContent = student.name?.trim() || student.email;
   $('student-record-status').textContent = [
     student.name?.trim() ? student.email : '',
-    student.verified ? '' : 'Email unverified',
+    student.phone,
+    student.registered ? (student.verified ? 'Registered' : 'Registered · Email unverified') : 'Not registered',
   ].filter(Boolean).join(' · ');
   const stats = el('dl', undefined, 'teacher-stats');
   stats.append(
     field('Next lesson', upcoming[0] ? lessonDate(upcoming[0].starts_at) : 'None scheduled'),
     field('Individual credits', String(credits)),
-    field('Group trial', trial(groupCredits == null ? null : groupCredits > 0)),
+    field('Group trial', trial(!student.registered || groupCredits == null ? null : groupCredits > 0)),
   );
 
   const lessons = panel('Lessons');
   lessons.append(
     el('h3', 'Upcoming'), list(upcoming.map(lesson => studentLesson(lesson, true)), 'No upcoming lessons.'),
-    el('h3', 'Past'), list(past.map(lesson => studentLesson(lesson, false)), 'No past lessons.'),
+    el('h3', 'Past site bookings'), list(past.map(lesson => studentLesson(lesson, false)), 'No past site bookings.'),
+    el('h3', 'Recorded attendance'), list(attendance.map(({ date, kind }) => {
+      const row = el('li');
+      row.append(el('strong', kind === 'group' ? 'Group lesson' : 'One-to-one lesson'), recordedDate(date));
+      return row;
+    }), 'No recorded attendance.'),
   );
   const payments = panel('Individual orders');
   payments.append(list(orders.map(order => {
@@ -186,7 +208,7 @@ async function showStudent(authId, request) {
     return row;
   }), 'No individual orders.'));
   const creditsPanel = panel('Individual credit history');
-  const creditReasons = { purchase: 'Pack purchased', lesson: 'Credit used', refund: 'Refund' };
+  const creditReasons = { purchase: 'Pack purchased', lesson: 'Credit used', refund: 'Refund', adjustment: 'Teacher adjustment' };
   creditsPanel.append(list(ledger.map(entry => {
     const row = record(creditReasons[entry.reason] ?? entry.reason.replaceAll('_', ' '), entry.created_at);
     row.append(el('strong', (entry.units > 0 ? '+' : '') + entry.units));
@@ -196,7 +218,11 @@ async function showStudent(authId, request) {
   const secondary = el('div', undefined, 'teacher-secondary');
   secondary.append(payments, creditsPanel);
   columns.append(lessons, secondary);
-  $('student-record').append(stats, columns);
+  const edit = el('button', 'Edit student', 'button button-outline');
+  edit.type = 'button';
+  edit.setAttribute('aria-haspopup', 'dialog');
+  edit.onclick = () => openStudentForm(student, credits);
+  $('student-record').append(edit, stats, columns);
 }
 
 async function showGroups(request) {
@@ -281,6 +307,79 @@ $('student-filter').addEventListener('change', () => {
 });
 $('student-previous').onclick = () => { directoryPage -= 1; showView(); };
 $('student-next').onclick = () => { directoryPage += 1; showView(); };
+
+const studentDialog = $('student-dialog');
+const studentForm = $('student-form');
+let studentEditId;
+let studentOperationId;
+
+function openStudentForm(student = {}, credits = 0) {
+  studentForm.reset();
+  studentEditId = student.id;
+  studentOperationId = crypto.randomUUID();
+  $('student-lesson-rows').replaceChildren();
+  $('student-dialog-title').textContent = studentEditId ? 'Edit student' : 'Add student';
+  $('student-name').value = student.name ?? '';
+  $('student-email').value = student.email ?? '';
+  $('student-phone').value = student.phone ?? '';
+  $('student-credits').min = studentEditId ? Math.max(-32767, -credits) : 0;
+  $('student-credit-label').textContent = studentEditId ? 'Individual credit adjustment' : 'Starting individual credits';
+  $('student-credit-note').textContent = studentEditId ? `Current balance ${credits}. Enter a positive or negative amount to adjust it.` : '';
+  $('student-save').textContent = studentEditId ? 'Save changes' : 'Add student';
+  $('student-save-status').textContent = '';
+  studentDialog.showModal();
+}
+
+$('add-student').onclick = () => openStudentForm();
+$('student-cancel').onclick = () => studentDialog.close();
+studentDialog.oncancel = event => { if ($('student-save').disabled) event.preventDefault(); };
+$('student-add-lesson').onclick = () => {
+  const row = $('student-lesson-template').content.firstElementChild.cloneNode(true);
+  const date = row.querySelector('input');
+  date.max = new Intl.DateTimeFormat('en-CA', { timeZone: picker.zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  row.querySelector('button').onclick = () => {
+    row.remove();
+    $('student-add-lesson').focus();
+  };
+  $('student-lesson-rows').append(row);
+  date.focus();
+};
+studentForm.onsubmit = async event => {
+  event.preventDefault();
+  const save = $('student-save');
+  const cancel = $('student-cancel');
+  const status = $('student-save-status');
+  const body = {
+    id: studentEditId,
+    operationId: studentOperationId,
+    name: $('student-name').value,
+    email: $('student-email').value,
+    phone: $('student-phone').value,
+    credits: $('student-credits').valueAsNumber || 0,
+    lessons: [...$('student-lesson-rows').children].map(row => ({
+      date: row.querySelector('input').value,
+      kind: row.querySelector('select').value,
+    })).filter(lesson => lesson.date),
+  };
+  save.disabled = cancel.disabled = true;
+  status.textContent = 'Saving student…';
+  try {
+    await api('admin-student', { body });
+    studentDialog.close();
+    if (!studentEditId) {
+      $('student-query').value = body.name.trim();
+      $('student-filter').value = 'all';
+      directoryPage = 1;
+    }
+    await showView();
+    if (!studentEditId) $('student-search-status').textContent = 'Student added.';
+    else $('student-title').focus();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    save.disabled = cancel.disabled = false;
+  }
+};
 
 function showPrices({ individualCents, groupCents }) {
   $('individual-price').value = (individualCents / 100).toFixed(2);
