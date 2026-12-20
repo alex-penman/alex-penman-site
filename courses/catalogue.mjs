@@ -13,15 +13,15 @@ export const lessons = [
     sections: [
       {
         title: 'What makes a clause?',
-        explanation: 'A clause is built around a verb. In a typical finite clause, a subject tells us who or what the clause is about, and a finite verb is marked for tense or is a modal. Start with complete subject–verb units when you count clauses.',
+        explanation: 'A clause is built around a verb. In the examples here, start by finding the subject and asking what the sentence says about it.',
         examples: [
-          ['The house collapsed.', 'The house is the subject. Collapsed is the verb. Together they form a clause.'],
-          ['because the house collapsed', 'This is a dependent clause. It contains a subject and verb, but it normally needs another clause to complete the sentence.'],
+          ['The old house collapsed.', 'The old house is the subject. Collapsed is the verb. Together they form a clause.'],
+          ['The room was cold.', 'The room is the subject. Was is the verb.'],
         ],
       },
       {
         title: 'What makes a noun phrase?',
-        explanation: 'A noun phrase is built around a noun or pronoun. It can be a single word, or it can include a determiner and words that describe or identify the noun. A noun phrase can do the job of a subject or object inside a clause.',
+        explanation: 'A noun phrase is built around a noun. It names a person, place, thing, or idea. A noun phrase can be part of a clause.',
         examples: [
           ['the old house', 'The main noun is house. The words the and old help identify or describe it.'],
           ['The old house collapsed.', 'The old house is a noun phrase. The entire sentence is a clause.'],
@@ -29,10 +29,10 @@ export const lessons = [
       },
       {
         title: 'Count the clauses',
-        explanation: 'Look for each subject and its finite verb. Several verb forms can work together in one clause. In She has been studying, has been studying is one verb phrase, so the sentence has one clause.',
+        explanation: 'Look for each subject and the verb or group of verbs that goes with it. Several words can work together as one verb group.',
         examples: [
-          ['I left because I was tired.', 'I left and I was tired each have a subject and a finite verb. The sentence contains two clauses.'],
-          ['The student who called me passed.', 'The main subject is The student who called me, and its verb is passed. Who called me is a clause inside that subject noun phrase.'],
+          ['Maya opened the window, and the dog barked.', 'There are two clauses. Maya goes with opened, and the dog goes with barked.'],
+          ['She has been studying.', 'She goes with the whole verb group has been studying. There is one clause.'],
         ],
       },
     ],
@@ -43,14 +43,14 @@ export const lessons = [
         feedback: 'House is the noun at the centre. The phrase has no verb of its own.',
       },
       {
-        prompt: 'What is “because the house collapsed”?',
-        choices: ['A noun phrase', 'A dependent clause', 'An independent clause'], answer: 1,
-        feedback: 'The house is the subject and collapsed is the verb. Because makes the clause dependent.',
+        prompt: 'What is “the old house collapsed”?',
+        choices: ['A noun phrase', 'A clause'], answer: 1,
+        feedback: 'The old house is the subject and collapsed is the verb. Together they form a clause.',
       },
       {
-        prompt: 'How many clauses are in “I left because I was tired”?',
+        prompt: 'How many clauses are in “The rain stopped, and the children went outside”?',
         accepted: ['2', 'two'],
-        feedback: 'There are two. I left is the main clause. Because I was tired gives the reason.',
+        feedback: 'The rain stopped is one clause. The children went outside is another.',
       },
       {
         prompt: 'How many clauses are in “She has been studying all day”?',
@@ -59,9 +59,56 @@ export const lessons = [
       },
     ],
     links: [
+      ['practise', 'types-of-clauses', 'Learn which clauses can stand on their own.'],
       ['practise', 'although-vs-despite', 'Use the distinction to express contrast.'],
       ['practise', 'because-vs-because-of', 'Use the distinction to give a reason.'],
       ['related', 'subjects-verbs-objects', 'See what jobs noun phrases do inside a clause.'],
+    ],
+  },
+  {
+    id: 'types-of-clauses',
+    category: 'fundamentals',
+    title: 'Types of clauses',
+    summary: 'Tell independent and dependent clauses apart and see how they work together.',
+    sections: [
+      {
+        title: 'Independent clauses can stand on their own',
+        explanation: 'An independent clause can be a sentence by itself. It can also be part of a longer sentence.',
+        examples: [
+          ['We stayed inside.', 'This is a complete sentence by itself.'],
+          ['The rain stopped, and we went outside.', 'The rain stopped and we went outside can each be a sentence on its own. Both clauses are independent.'],
+        ],
+      },
+      {
+        title: 'Dependent clauses need another clause',
+        explanation: 'A dependent clause can have a subject and a verb. Words such as because, although, and when can make it depend on another clause to complete the sentence.',
+        examples: [
+          ['because it was raining', 'It is the subject and was raining is the verb group. Because makes us expect to hear what happened as a result.'],
+          ['We stayed inside because it was raining.', 'We stayed inside is independent. Because it was raining is dependent and gives the reason.'],
+        ],
+      },
+    ],
+    questions: [
+      {
+        prompt: 'What kind of clause is “The bus arrived”?',
+        choices: ['Independent', 'Dependent'], answer: 0,
+        feedback: 'The bus arrived can be a sentence by itself.',
+      },
+      {
+        prompt: 'What kind of clause is “when the bus arrived”?',
+        choices: ['Independent', 'Dependent'], answer: 1,
+        feedback: 'When the bus arrived tells us when something happened. Add a clause that tells us what happened.',
+      },
+      {
+        prompt: 'Which part is dependent in “Although I was tired, I finished the book”?',
+        choices: ['Although I was tired', 'I finished the book'], answer: 0,
+        feedback: 'Although I was tired depends on I finished the book to complete the sentence.',
+      },
+    ],
+    links: [
+      ['first', 'clauses-and-noun-phrases', 'Review how to spot a clause.'],
+      ['practise', 'because-vs-because-of', 'Practise giving a reason.'],
+      ['practise', 'although-vs-despite', 'Practise expressing contrast.'],
     ],
   },
   {
