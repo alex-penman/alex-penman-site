@@ -1,7 +1,33 @@
+import { languageLessons } from './language-lessons.mjs';
+
+export const areas = [
+  { id: 'grammar', name: 'Grammar', description: 'Build sentences, connect ideas, and choose the right verb forms.' },
+  { id: 'vocabulary', name: 'Vocabulary', description: 'Learn word families, common combinations, and words for real situations.' },
+  { id: 'pronunciation', name: 'Pronunciation', description: 'Practise sounds, stress, rhythm, and intonation.' },
+  { id: 'reading', name: 'Reading', description: 'Find the main idea, pick out details, and read between the lines.' },
+  { id: 'writing', name: 'Writing', description: 'Organise paragraphs, support your ideas, and write clear emails.' },
+];
+
 export const categories = [
-  { id: 'fundamentals', name: 'Grammar fundamentals', description: 'Identify the parts of a sentence and see what jobs they do.' },
-  { id: 'linking-ideas', name: 'Linking ideas', description: 'Use clauses and phrases to express contrast and give reasons.' },
-  { id: 'verb-tenses', name: 'Verb forms and tenses', description: 'See how English combines time and aspect.' },
+  { id: 'fundamentals', area: 'grammar', name: 'Grammar fundamentals', description: 'Identify the parts of a sentence and see what jobs they do.' },
+  { id: 'linking-ideas', area: 'grammar', name: 'Linking ideas', description: 'Use clauses and phrases to express contrast and give reasons.' },
+  { id: 'verb-tenses', area: 'grammar', name: 'Verb forms and tenses', description: 'See how English combines time and aspect.' },
+  { id: 'word-formation', area: 'vocabulary', name: 'Word formation', description: 'Recognise related words and choose the form that fits.' },
+  { id: 'collocations', area: 'vocabulary', name: 'Collocations', description: 'Learn which words commonly go together.' },
+  { id: 'phrasal-verbs', area: 'vocabulary', name: 'Phrasal verbs', description: 'Work out the meaning and word order of common combinations.' },
+  { id: 'register', area: 'vocabulary', name: 'Register', description: 'Choose expressions that suit the situation and audience.' },
+  { id: 'topic-vocabulary', area: 'vocabulary', name: 'Topic vocabulary', description: 'Build useful vocabulary for work and everyday life.' },
+  { id: 'sounds', area: 'pronunciation', name: 'Sounds', description: 'Practise sound differences that change the meaning of a word.' },
+  { id: 'word-stress', area: 'pronunciation', name: 'Word stress', description: 'Find the strongest syllable in a word.' },
+  { id: 'sentence-stress', area: 'pronunciation', name: 'Sentence stress', description: 'Highlight the words that carry the message.' },
+  { id: 'connected-speech', area: 'pronunciation', name: 'Connected speech', description: 'Recognise how words sound when we say them together.' },
+  { id: 'intonation', area: 'pronunciation', name: 'Intonation', description: 'Use changes in pitch to signal your intention.' },
+  { id: 'main-ideas', area: 'reading', name: 'Main ideas', description: 'Identify what a whole text or paragraph is about.' },
+  { id: 'details', area: 'reading', name: 'Reading for detail', description: 'Find specific information and check the conditions around it.' },
+  { id: 'inference', area: 'reading', name: 'Inference', description: 'Use clues in a text to work out what the writer implies.' },
+  { id: 'paragraphs', area: 'writing', name: 'Paragraphs', description: 'Build a paragraph around a clear main idea.' },
+  { id: 'cohesion', area: 'writing', name: 'Cohesion and academic writing', description: 'Connect a claim, evidence, and explanation.' },
+  { id: 'professional-writing', area: 'writing', name: 'Professional writing', description: 'Write clear, considerate messages at work.' },
 ];
 
 export const lessons = [
@@ -429,4 +455,5 @@ export const lessons = [
       ['related', 'active-and-passive-voice', 'See how voice and tense can vary independently.'],
     ],
   },
+  ...languageLessons,
 ];

@@ -1,16 +1,17 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { categories, lessons } from './catalogue.mjs';
+import { areas, categories, lessons } from './catalogue.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]
 );
 const coursePath = '/courses/';
-const lessonPath = id => coursePath + id + '/';
+const pagePath = id => coursePath + id + '/';
+const areaById = new Map(areas.map(area => [area.id, area]));
 const categoryById = new Map(categories.map(category => [category.id, category]));
 const lessonById = new Map(lessons.map(lesson => [lesson.id, lesson]));
 const kinds = { first: 'Learn first', practise: 'Practise next', related: 'Related lesson' };
 
-function layout(title, description, content, quiz = false) {
+function layout(title, description, content, { quiz = false, catalogue = false } = {}) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -29,7 +30,7 @@ function layout(title, description, content, quiz = false) {
     <div class="shell courses-header">
       <a class="site-brand" href="/">Teacher Alex Online</a>
       <nav aria-label="Main navigation">
-        <a class="header-account-action" href="${coursePath}"${quiz ? '' : ' aria-current="page"'}>Courses</a>
+        <a class="header-account-action" href="${coursePath}"${catalogue ? ' aria-current="page"' : ''}>Courses</a>
         <a class="header-account-action" href="/#availability">Book a lesson</a>
       </nav>
     </div>
@@ -46,31 +47,53 @@ function layout(title, description, content, quiz = false) {
 }
 
 function cataloguePage() {
-  const cards = categories.map(category => `
-    <section class="course-category" id="${category.id}" aria-labelledby="${category.id}-title">
-      <h3 id="${category.id}-title">${escape(category.name)}</h3>
-      <p>${escape(category.description)}</p>
-      <ul class="course-nodes">
-        ${lessons.filter(lesson => lesson.category === category.id).map(lesson => `
-          <li>
-            <a href="${lessonPath(lesson.id)}">${escape(lesson.title)}</a>
-            <p>${escape(lesson.summary)}</p>
-          </li>`).join('')}
-      </ul>
-    </section>`).join('');
+  const cards = areas.map(area => {
+    const topics = categories.filter(category => category.area === area.id);
+    const count = lessons.filter(lesson => topics.includes(categoryById.get(lesson.category))).length;
+    return `
+      <li>
+        <a class="course-area-card" href="${pagePath(area.id)}" aria-labelledby="${area.id}-label" aria-describedby="${area.id}-description ${area.id}-count">
+          <h2 id="${area.id}-label">${escape(area.name)}</h2>
+          <p id="${area.id}-description">${escape(area.description)}</p>
+          <span class="course-card-bottom">
+            <span id="${area.id}-count">${count} lessons</span>
+            <span class="course-card-arrow" aria-hidden="true">→</span>
+          </span>
+        </a>
+      </li>`;
+  }).join('');
 
   return layout('Courses', 'English explanations, examples, and practice with Teacher Alex Online.', `
     <div class="course-intro">
       <h1 class="section-title">Courses</h1>
       <p>Explore English topics, work through examples, and check what you’ve learned.</p>
     </div>
-    <section class="course-map" aria-labelledby="grammar-title">
-      <div class="course-root">
-        <h2 id="grammar-title">Grammar</h2>
-        <p>Choose a topic to start.</p>
-      </div>
-      <div class="course-branches">${cards}</div>
-    </section>`);
+    <ul class="course-areas" aria-label="Course categories" role="list">${cards}</ul>`, { catalogue: true });
+}
+
+function areaPage(area) {
+  const cards = categories.filter(category => category.area === area.id).map(category => `
+    <section class="course-category" id="${category.id}" aria-labelledby="${category.id}-title">
+      <h2 id="${category.id}-title">${escape(category.name)}</h2>
+      <p>${escape(category.description)}</p>
+      <ul class="course-nodes">
+        ${lessons.filter(lesson => lesson.category === category.id).map(lesson => `
+          <li>
+            <a href="${pagePath(lesson.id)}">${escape(lesson.title)}</a>
+            <p>${escape(lesson.summary)}</p>
+          </li>`).join('')}
+      </ul>
+    </section>`).join('');
+
+  return layout(area.name, area.description, `
+    <nav class="course-breadcrumbs" aria-label="Breadcrumb">
+      <ol><li><a href="${coursePath}">Courses</a></li><li aria-current="page">${escape(area.name)}</li></ol>
+    </nav>
+    <div class="course-intro">
+      <h1 class="section-title">${escape(area.name)}</h1>
+      <p>${escape(area.description)}</p>
+    </div>
+    <div class="course-branches">${cards}</div>`);
 }
 
 function renderSection(section) {
@@ -88,12 +111,19 @@ function renderSection(section) {
     <dl class="course-examples">
       ${section.examples.map(([example, description]) => `<div><dt>${escape(example)}</dt><dd>${escape(description)}</dd></div>`).join('')}
     </dl>` : '';
+  const passage = section.passage ? `
+    <div class="course-passage">${section.passage.map(paragraph => `<p>${escape(paragraph)}</p>`).join('')}</div>` : '';
+  const model = section.model ? `
+    <details class="course-model">
+      <summary>Show a model answer</summary>
+      <div class="course-model-answer">${section.model.map(line => `<p>${escape(line)}</p>`).join('')}</div>
+    </details>` : '';
 
   return `
     <section class="course-section">
       <h2>${escape(section.title)}</h2>
       <p>${escape(section.explanation)}</p>
-      ${table}${examples}
+      ${passage}${table}${examples}${model}
     </section>`;
 }
 
@@ -115,10 +145,12 @@ function renderQuestion(question, index) {
 
 function lessonPage(lesson) {
   const category = categoryById.get(lesson.category);
+  const area = areaById.get(category.area);
+  const areaPath = pagePath(area.id);
   const links = lesson.links.map(([kind, id, description]) => `
     <li>
       <span>${kinds[kind]}</span>
-      <a href="${lessonPath(id)}">${escape(lessonById.get(id).title)}</a>
+      <a href="${pagePath(id)}">${escape(lessonById.get(id).title)}</a>
       <p>${escape(description)}</p>
     </li>`).join('');
 
@@ -126,8 +158,8 @@ function lessonPage(lesson) {
     <nav class="course-breadcrumbs" aria-label="Breadcrumb">
       <ol>
         <li><a href="${coursePath}">Courses</a></li>
-        <li><a href="${coursePath}#grammar-title">Grammar</a></li>
-        <li><a href="${coursePath}#${category.id}">${escape(category.name)}</a></li>
+        <li><a href="${areaPath}">${escape(area.name)}</a></li>
+        <li><a href="${areaPath}#${category.id}">${escape(category.name)}</a></li>
       </ol>
     </nav>
     <div class="course-lesson-layout">
@@ -153,14 +185,19 @@ function lessonPage(lesson) {
         <h2 id="related-title">Connected lessons</h2>
         <ul>${links}</ul>
       </aside>
-    </div>`, true);
+    </div>`, { quiz: true });
 }
 
 export async function buildCourses() {
   await mkdir('public/courses', { recursive: true });
   await writeFile('public/courses/index.html', cataloguePage());
+  for (const area of areas) {
+    const path = 'public' + pagePath(area.id);
+    await mkdir(path, { recursive: true });
+    await writeFile(path + 'index.html', areaPage(area));
+  }
   for (const lesson of lessons) {
-    const path = 'public' + lessonPath(lesson.id);
+    const path = 'public' + pagePath(lesson.id);
     await mkdir(path, { recursive: true });
     await writeFile(path + 'index.html', lessonPage(lesson));
   }
