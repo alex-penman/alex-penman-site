@@ -57,7 +57,7 @@ languageSelect.addEventListener('change', () => {
   }
 });
 
-const sectionLinks = Array.from(document.querySelectorAll('.section-nav a'));
+const sectionLinks = Array.from(document.querySelectorAll('.section-nav a[href^="#"]'));
 const sections = sectionLinks.map(link => document.getElementById(link.hash.slice(1)));
 let activeSection = sectionLinks.findIndex(link => link.hasAttribute('aria-current'));
 let updateFrame;

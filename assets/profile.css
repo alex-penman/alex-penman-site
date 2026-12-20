@@ -542,6 +542,7 @@ a:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visib
 }
 
 @media (max-width: 420px) {
+  .profile-header + .profile-layout .section-nav { grid-auto-columns: auto; }
   .profile-header + .profile-layout .section-nav a { font-size: 11px; padding-inline: 3px; white-space: nowrap; }
 }
 
