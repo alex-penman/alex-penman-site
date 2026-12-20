@@ -19,7 +19,7 @@ function layout(title, description, content, { quiz = false, catalogue = false }
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="${escape(description)}">
   <title>${escape(title)} · Teacher Alex Online</title>
-  <link rel="icon" href="/assets/alex-favicon.ico" type="image/x-icon">
+  <link rel="icon" href="/assets/alex-favicon.ico?v=monogram" type="image/x-icon">
   <link rel="stylesheet" href="/assets/profile.css">
   <link rel="stylesheet" href="/assets/courses.css">
   ${quiz ? '<script src="/assets/course-practice.js" type="module"></script>' : ''}
